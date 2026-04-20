@@ -8,7 +8,6 @@ import type {
 } from "../types/listing_form";
 
 import type { Language } from "../types/general";
-
 export const useListingSubmit = (
   images: ImageItem[],
   selectedAddress: AddressOption | null,
