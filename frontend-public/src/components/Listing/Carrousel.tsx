@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../../Auth/authStore";
 import { addFavorite, removeFavorite } from "../../api/favorites";
 import { useT } from "../../i18n";
+import { getMediaUrl } from "../../utils/mediaUrls";
 
 type Props = {
   similar: ListingThumbnail[];
@@ -260,7 +261,10 @@ function Carrousel(props: Props) {
     loznice: sim.loznice,
     koupelny: sim.koupelny,
     velikost: sim.velikost,
+
     obrazekId: sim.obrazky?.[0]?.id ?? 0,
+    obrazekUrl: sim.obrazky?.[0] ? getMediaUrl(sim.obrazky[0]) : undefined,
+
     alt: sim.obrazky?.[0]?.obrazky_preklady?.[0]?.alt_text ?? "",
     status_id: sim.statusy_id,
   });

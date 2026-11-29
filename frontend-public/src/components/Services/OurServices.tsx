@@ -223,13 +223,13 @@ const OurServices = () => {
             </div>
             <img className="services-img garden" src={garden} alt="Garden" />
           </div>
-          <p className="s-bottom">
+          <div className="s-bottom">
             <p>
               <span>{t("services.linkSentence")}</span>{" "}
               <a href={`/${lang}/faq`}>{t("services.link")}</a>
             </p>
             <strong className="bold"> {t("services.strong")}</strong>
-          </p>
+          </div>
         </div>
       </div>
     </section>

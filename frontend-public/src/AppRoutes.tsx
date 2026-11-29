@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import PublicLayout from "./layouts/PublicLayout";
-
+import PageSEO from "./components/SEO/PageSEO";
 import HomePage from "./pages/HomePage";
-const Page404 = lazy(() => import("./pages/404"));
+
 const Contact = lazy(() => import("./pages/Contact"));
 const Listings = lazy(() => import("./pages/Listings"));
 const SingleListing = lazy(() => import("./pages/SingleListing"));
@@ -26,137 +26,146 @@ const UserSettings = lazy(() => import("./pages/UserSettings"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Sponsors = lazy(() => import("./pages/Sponsors"));
 import { getDailyCache, setDailyCache } from "./utils/dailyCache";
+import Page404 from "./pages/404";
 
 export default function AppRoutes() {
-  const [rates, setRates] = useState<FxRates | null>(null);
-  const [ranges, setRange] = useState<Ranges | null>(null);
+  const [rates, setRates] = useState<FxRates | null>(() =>
+    getDailyCache<FxRates>("fx-rates"),
+  );
+  const [ranges, setRanges] = useState<Ranges | null>(() =>
+    getDailyCache<Ranges>("filter-ranges"),
+  );
 
   useEffect(() => {
+    if (rates !== null) return;
     let cancelled = false;
 
-    async function loadGlobalData() {
-      const cachedRates = getDailyCache<FxRates>("fx-rates");
-      const cachedRanges = getDailyCache<Ranges>("listing-ranges");
-
-      if (cachedRates) setRates(cachedRates);
-      if (cachedRanges) setRange(cachedRanges);
-
-      if (cachedRates && cachedRanges) return;
-
+    async function loadRates() {
       try {
-        const [ratesData, rangesData] = await Promise.all([
-          cachedRates ? Promise.resolve(cachedRates) : getFxRates(),
-          cachedRanges ? Promise.resolve(cachedRanges) : getRanges(),
-        ]);
-
+        const data = await getFxRates();
         if (cancelled) return;
-
-        if (!cachedRates) {
-          setRates(ratesData);
-          setDailyCache("fx-rates", ratesData);
-        }
-
-        if (!cachedRanges) {
-          const normalizedRanges: Ranges = {
-            price: [rangesData.min.cena_v_eur, rangesData.max.cena_v_eur],
-            size: [rangesData.min.velikost, rangesData.max.velikost],
-          };
-
-          setRange(normalizedRanges);
-          setDailyCache("listing-ranges", normalizedRanges);
-        }
+        setRates(data);
+        setDailyCache("fx-rates", data);
       } catch (err) {
-        console.error("Failed to load global listing data:", err);
+        console.error("Failed to load FX rates:", err);
       }
     }
+    void loadRates();
+    return () => {
+      cancelled = true;
+    };
+  }, [rates]);
 
-    void loadGlobalData();
+  useEffect(() => {
+    if (ranges !== null) return;
+    let cancelled = false;
+    async function loadRanges() {
+      try {
+        const data = await getRanges();
+        if (cancelled) return;
+        const normalizedRanges: Ranges = {
+          price: [data.min.cena_v_eur, data.max.cena_v_eur],
+          size: [data.min.velikost, data.max.velikost],
+        };
+
+        setRanges(normalizedRanges);
+        setDailyCache("filter-ranges", normalizedRanges);
+      } catch (err) {
+        console.error("Failed to load ranges for filters:", err);
+      }
+    }
+    void loadRanges();
 
     return () => {
       cancelled = true;
     };
-  }, []);
-  return (
-    <Suspense fallback={<div />}>
-      <Routes>
-        <Route path="/" element={<Navigate to="/cs" replace />} />
-        <Route
-          path="/:lang"
-          element={
-            <LangGuard>
-              <PublicLayout />
-            </LangGuard>
-          }
-        >
-          <Route index element={<HomePage />} />
-          <Route path="contact" element={<Contact />} />
-          <Route path="faq" element={<FAQ />} />
-          <Route path="gdpr" element={<GDPR />} />
-          <Route path="sponsors" element={<Sponsors />} />
+  }, [ranges]);
 
+  return (
+    <>
+      <PageSEO />
+      <Suspense fallback={<div />}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/cs" replace />} />
           <Route
-            path="listings"
+            path="/:lang"
             element={
-              <RangesContext.Provider value={ranges}>
-                <Listings />
-              </RangesContext.Provider>
+              <LangGuard>
+                <PublicLayout />
+              </LangGuard>
             }
-          />
-          <Route
-            path="map"
-            element={
-              <RangesContext.Provider value={ranges}>
-                <Map />
-              </RangesContext.Provider>
-            }
-          />
-          <Route path="mortgage" element={<Mortgage />} />
-          <Route path="news" element={<News />} />
-          <Route path="services" element={<Services />} />
-          <Route
-            path="me"
-            element={
-              <ProtectedRoute>
-                <UserSettings />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="reset-password"
-            element={
-              <ProtectedRoute>
-                <ResetPassword />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="favorites"
-            element={
-              <ProtectedRoute>
-                <Favorites />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="forms"
-            element={
-              <ProtectedRoute>
-                <Forms />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="listings/:index"
-            element={
-              <FxContext.Provider value={rates}>
-                <SingleListing />
-              </FxContext.Provider>
-            }
-          />
-          <Route path="news/:id" element={<SingleNews />} />
-        </Route>
-        <Route path="*" element={<Page404 />} />
-      </Routes>
-    </Suspense>
+          >
+            <Route index element={<HomePage />} />
+            <Route path="contact" element={<Contact />} />
+            <Route path="faq" element={<FAQ />} />
+            <Route path="gdpr" element={<GDPR />} />
+            <Route path="sponsors" element={<Sponsors />} />
+
+            <Route
+              path="listings"
+              element={
+                <RangesContext.Provider value={ranges}>
+                  <Listings />
+                </RangesContext.Provider>
+              }
+            />
+            <Route
+              path="map"
+              element={
+                <RangesContext.Provider value={ranges}>
+                  <Map />
+                </RangesContext.Provider>
+              }
+            />
+            <Route path="mortgage" element={<Mortgage />} />
+            <Route path="news" element={<News />} />
+            <Route path="services" element={<Services />} />
+            <Route
+              path="me"
+              element={
+                <ProtectedRoute>
+                  <UserSettings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="reset-password"
+              element={
+                <ProtectedRoute>
+                  <ResetPassword />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="favorites"
+              element={
+                <ProtectedRoute>
+                  <Favorites />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="forms"
+              element={
+                <ProtectedRoute>
+                  <Forms />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="listings/:index"
+              element={
+                <FxContext.Provider value={rates}>
+                  <SingleListing />
+                </FxContext.Provider>
+              }
+            />
+            <Route path="news/:id" element={<SingleNews />} />
+            <Route path="*" element={<Page404 />} />
+          </Route>
+          <Route path="*" element={<Page404 />} />
+        </Routes>
+      </Suspense>
+    </>
   );
 }

@@ -16,6 +16,7 @@ export default function InqueryFormPartRHF() {
   );
   return (
     <InqueryFormPart
+      isFilter={false}
       value={value}
       errors={errorsMap}
       hasDate={true}

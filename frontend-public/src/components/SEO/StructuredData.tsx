@@ -1,4 +1,4 @@
-import { Helmet } from "react-helmet-async";
+import JsonLd, { type JsonLdValue } from "./JsonLd";
 
 type Props = {
   name: string;
@@ -15,24 +15,24 @@ export default function StructuredData({
   currency = "EUR",
   image,
 }: Props) {
-  const schema = {
+  const schema: JsonLdValue = {
     "@context": "https://schema.org",
     "@type": "Product",
     name,
     description,
-    image,
-    offers: price
+
+    ...(image ? { image } : {}),
+
+    ...(price !== undefined && price > 0
       ? {
-          "@type": "Offer",
-          price,
-          priceCurrency: currency,
+          offers: {
+            "@type": "Offer",
+            price,
+            priceCurrency: currency,
+          },
         }
-      : undefined,
+      : {}),
   };
 
-  return (
-    <Helmet>
-      <script type="application/ld+json">{JSON.stringify(schema)}</script>
-    </Helmet>
-  );
+  return <JsonLd schema={schema} />;
 }

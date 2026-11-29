@@ -2,18 +2,18 @@ import Dropdown from "./Dropdown";
 import FiltersWrapper from "../Forms/FiltersWrapper";
 import Button from "./Button";
 import { useT } from "../../i18n";
-import type { ListingSort } from "../../types/filters";
-import type { FormValues } from "../../types/forms";
+import type { ListingFilterValues, ListingSort } from "../../types/filters";
 import { Link, useLocation } from "react-router-dom";
 import { useLang } from "../../hooks/i18n/useLang";
 import "../../styles/components/filters.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
 type Props = {
   sort?: ListingSort;
   setSort?: (val: ListingSort) => void;
-  formFilters: FormValues;
-  setFormFilters: React.Dispatch<React.SetStateAction<FormValues>>;
+  formFilters: ListingFilterValues;
+  setFormFilters: React.Dispatch<React.SetStateAction<ListingFilterValues>>;
   handleSubmit: () => void;
   handleClear: () => void;
   isDefault: boolean;
@@ -31,6 +31,7 @@ type Props = {
   totalResults: number;
   hideSold?: boolean;
   setHideSold?: (value: boolean) => void;
+  rangesReady: boolean;
 };
 
 function Filters({
@@ -53,6 +54,7 @@ function Filters({
   searchedIndex,
   disabled,
   totalResults,
+  rangesReady,
   hideSold = false,
   setHideSold,
 }: Props) {
@@ -63,7 +65,6 @@ function Filters({
   const isMapPage = location.pathname.endsWith("/map");
 
   const backLink = isMapPage ? `/${lang}/listings` : `/${lang}/map`;
-  const [indexInput, setIndexInput] = useState(searchedIndex?.toString() ?? "");
   const [indexError, setIndexError] = useState("");
   const backLabel = isMapPage
     ? !hasAppliedFilters && !isIndexSearchActive
@@ -78,11 +79,8 @@ function Filters({
     { label: t("listings.lowestPrice"), value: "price_asc" },
     { label: t("listings.highestPrice"), value: "price_desc" },
   ] as const;
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIndexInput(searchedIndex?.toString() ?? "");
-  }, [searchedIndex]);
+  const [indexDraft, setIndexDraft] = useState<string | null>(null);
+  const indexInput = indexDraft ?? searchedIndex?.toString() ?? "";
 
   const submitIndexSearch = () => {
     const index = Number(indexInput);
@@ -99,6 +97,7 @@ function Filters({
 
     setIndexError("");
     onIndexSearch(index);
+    setIndexDraft(null);
   };
 
   return (
@@ -169,7 +168,7 @@ function Filters({
               placeholder="ID"
               value={indexInput}
               onChange={(e) => {
-                setIndexInput(e.target.value);
+                setIndexDraft(e.target.value);
                 setIndexError("");
               }}
               onKeyDown={(e) => {
@@ -184,7 +183,11 @@ function Filters({
             </Button>
             {isIndexSearchActive && (
               <Button
-                onClick={onClearIndexSearch}
+                onClick={() => {
+                  onClearIndexSearch();
+                  setIndexDraft(null);
+                  setIndexError("");
+                }}
                 variant="danger"
                 className="search-btn-filters"
               >
@@ -204,19 +207,29 @@ function Filters({
           </span>
         </div>
         <fieldset disabled={disabled} className="filters-disabled">
-          <FiltersWrapper
-            value={formFilters}
-            onChange={setFormFilters}
-            priceRange={priceRange}
-            sizeRange={sizeRange}
-          />
+          {rangesReady ? (
+            <FiltersWrapper
+              value={formFilters}
+              onChange={setFormFilters}
+              priceRange={priceRange}
+              sizeRange={sizeRange}
+            />
+          ) : (
+            <div className="map-page-loader">
+              <span className="spinner" />
+            </div>
+          )}
         </fieldset>
         <div className="button-wrapper">
           <Button onClick={handleSubmit} disabled={disabled}>
             {t("listings.submit")}
           </Button>
-          {!isDefault && (
-            <Button onClick={handleClear} variant="danger" disabled={disabled}>
+          {(!isDefault || hasAppliedFilters) && (
+            <Button
+              onClick={handleClear}
+              variant="danger"
+              disabled={disabled || !rangesReady}
+            >
               {t("listings.clear")}
             </Button>
           )}

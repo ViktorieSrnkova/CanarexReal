@@ -1,6 +1,5 @@
 import { lazy, Suspense, useMemo, useRef } from "react";
 import { useT } from "../i18n";
-import SEO from "../components/SEO/Meta";
 import Button from "../components/General/Button";
 import NoFilters from "../components/Listing/NoFilters";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -14,6 +13,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../Auth/authStore";
 import NoResults from "../components/Listing/NoMapListings";
 import ToggleFilters from "../components/Listing/ToggleFilters";
+import { getMediaUrl } from "../utils/mediaUrls";
 const SearchMap = lazy(() => import("../components/Listing/SearchMap"));
 
 function Map() {
@@ -27,7 +27,6 @@ function Map() {
     isDefault,
     priceRange,
     sizeRange,
-    filtersReady,
     filtersOpen,
     setFiltersOpen,
     toggleFavoriteApi,
@@ -39,6 +38,7 @@ function Map() {
     isIndexSearchActive,
     clearIndexSearch,
     total,
+    rangesReady,
   } = useListings({
     paginated: false,
   });
@@ -128,7 +128,7 @@ function Map() {
       return p;
     });
   };
-  const handleToggleFavorite = async (index: number, isFavorite: boolean) => {
+  const handleToggleFavorite = async (id: number, isFavorite: boolean) => {
     if (!user) {
       toast.error(t("favorites.loginNeeded"));
       return;
@@ -136,23 +136,25 @@ function Map() {
 
     setListings((prev) =>
       prev.map((item) =>
-        item.index === index ? { ...item, is_favorite: !isFavorite } : item,
+        item.id === id ? { ...item, is_favorite: !isFavorite } : item,
       ),
     );
 
     try {
-      await toggleFavoriteApi(index, isFavorite);
+      await toggleFavoriteApi(id, isFavorite);
+
       toast.success(isFavorite ? t("favorites.removed") : t("favorites.added"));
     } catch {
       setListings((prev) =>
         prev.map((item) =>
-          item.index === index ? { ...item, is_favorite: isFavorite } : item,
+          item.id === id ? { ...item, is_favorite: isFavorite } : item,
         ),
       );
+
       toast.error(t("favorites.serverFailed"));
     }
   };
-  if (!filtersReady || isLoading) {
+  if (!rangesReady || isLoading) {
     return (
       <div className="map-page-loader">
         <span className="spinner" />
@@ -162,11 +164,6 @@ function Map() {
   return (
     <>
       <section>
-        <SEO
-          title={t("SEO.Map_title")}
-          description={t("SEO.Map_description")}
-        />
-
         <div className="map wrap">
           <div className="listings-wrapper">
             <div className="buttons-pc">
@@ -191,6 +188,7 @@ function Map() {
                 setFiltersOpen={setFiltersOpen}
                 hasAppliedFilters={hasAppliedFilters}
                 totalResults={total}
+                rangesReady={rangesReady}
               />
             </div>
             <div className="listings">
@@ -221,6 +219,7 @@ function Map() {
                     setFiltersOpen={setFiltersOpen}
                     hasAppliedFilters={hasAppliedFilters}
                     totalResults={total}
+                    rangesReady={rangesReady}
                   />
                 </div>
               </div>
@@ -278,7 +277,7 @@ function Map() {
                             favorited={selected.is_favorite}
                             onToggleFavorite={() =>
                               handleToggleFavorite(
-                                selected.index,
+                                selected.id,
                                 selected.is_favorite,
                               )
                             }
@@ -299,6 +298,11 @@ function Map() {
                             koupelny={selected.koupelny}
                             velikost={selected.velikost}
                             obrazekId={selected.obrazky[0]?.id ?? 0}
+                            obrazekUrl={
+                              selected.obrazky[0]
+                                ? getMediaUrl(selected.obrazky[0])
+                                : undefined
+                            }
                             alt={
                               selected.obrazky[0]?.obrazky_preklady[0]
                                 ?.alt_text ?? ""
@@ -326,7 +330,7 @@ function Map() {
                         favorited={selected.is_favorite}
                         onToggleFavorite={() =>
                           handleToggleFavorite(
-                            selected.index,
+                            selected.id,
                             selected.is_favorite,
                           )
                         }
@@ -345,6 +349,11 @@ function Map() {
                         koupelny={selected.koupelny}
                         velikost={selected.velikost}
                         obrazekId={selected.obrazky[0]?.id ?? 0}
+                        obrazekUrl={
+                          selected.obrazky[0]
+                            ? getMediaUrl(selected.obrazky[0])
+                            : undefined
+                        }
                         alt={
                           selected.obrazky[0]?.obrazky_preklady[0]?.alt_text ??
                           ""

@@ -22,6 +22,7 @@ export function listingThumbnailSelect(langId: number = 2, userId?: number) {
       select: {
         id: true,
         poradi: true,
+        klic_uloziste: true,
         mime_typ: true,
         obrazky_preklady: {
           where: { jazyky_id: langId },
@@ -132,6 +133,7 @@ export function listingDetailSelect(langId: number = 2, userId?: number) {
       select: {
         id: true,
         poradi: true,
+        klic_uloziste: true,
         mime_typ: true,
         obrazky_preklady: {
           where: { jazyky_id: langId },

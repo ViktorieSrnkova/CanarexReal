@@ -13,7 +13,6 @@ export function getDailyCache<T>(key: string): T | null {
     const entry: CacheEntry<T> = JSON.parse(raw);
 
     if (Date.now() >= entry.expiresAt) {
-      localStorage.removeItem(key);
       return null;
     }
 

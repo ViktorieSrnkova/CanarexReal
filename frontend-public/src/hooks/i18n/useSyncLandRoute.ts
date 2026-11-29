@@ -1,13 +1,14 @@
 import { useParams } from "react-router-dom";
 import { useEffect } from "react";
-import type { Lang } from "../../i18n";
 import { useLang } from "./useLang";
 
 export function useSyncLangRoute() {
-  const { lang } = useParams<{ lang: Lang }>();
+  const { lang } = useParams();
   const { setLang } = useLang();
 
   useEffect(() => {
-    if (lang) setLang(lang);
-  }, [lang]);
+    if (lang === "cs" || lang === "en" || lang === "sk") {
+      setLang(lang);
+    }
+  }, [lang, setLang]);
 }

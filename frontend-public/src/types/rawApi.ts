@@ -1,3 +1,23 @@
+export type MediaRaw = {
+  id: number;
+  url: string;
+  mime_typ: string;
+};
+
+export type ListingThumbnailImage = MediaRaw & {
+  obrazky_preklady: {
+    alt_text: string;
+  }[];
+};
+
+export type ListingImageRaw = ListingThumbnailImage & {
+  poradi: number;
+};
+
+export type NewsThumbnailImage = MediaRaw & {
+  alt: string | null;
+};
+
 export type ListingThumbnail = {
   id: number;
   index: number;
@@ -7,12 +27,7 @@ export type ListingThumbnail = {
   velikost: number;
   statusy_id: number;
   is_favorite: boolean;
-  obrazky: {
-    id: number;
-    obrazky_preklady: {
-      alt_text: string;
-    }[];
-  }[];
+  obrazky: ListingThumbnailImage[];
 
   statusy: {
     statusy_preklady: {
@@ -89,14 +104,6 @@ type listingDetailSelect = {
 
   obrazky: ListingImageRaw[];
 };
-type ListingImageRaw = {
-  id: number;
-  poradi: number;
-  mime_typ: string;
-  obrazky_preklady: {
-    alt_text: string;
-  }[];
-};
 
 export type PictogramDTO = {
   id: number;
@@ -105,11 +112,6 @@ export type PictogramDTO = {
 };
 export type ListingDetailResponse = listingDetailSelect & {
   inzeraty_piktogramy: PictogramDTO[];
-};
-
-type NewsThumbnailImage = {
-  id: number;
-  alt: string | null;
 };
 
 export type NewsThumbnail = {
@@ -127,10 +129,7 @@ export type NewsDetail = {
   datum_vytvoreni: string;
   titulek: string | null;
   text: string | null;
-  obrazek: {
-    id: number;
-    alt: string | null;
-  } | null;
+  obrazek: NewsThumbnailImage | null;
 };
 
 export type MeResponse = {

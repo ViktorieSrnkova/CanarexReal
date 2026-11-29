@@ -1,6 +1,5 @@
 import { useState } from "react";
 import ContactForm from "../components/Forms/BaseForm";
-import SEO from "../components/SEO/Meta";
 import { useLang } from "../hooks/i18n/useLang";
 import { useT } from "../i18n";
 import "../styles/pages/mortgage.css";
@@ -29,11 +28,6 @@ function Mortgage() {
   }, [lang]);
   return (
     <>
-      <SEO
-        title={t("SEO.Mortgage_title")}
-        description={t("SEO.Mortgage_description")}
-        noindex
-      />
       <section>
         <div className="wrap">
           <div className="mortgage">

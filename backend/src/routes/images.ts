@@ -1,6 +1,7 @@
 import { Router } from "express";
 import prisma from "../lib/db.js";
 import { detectLang } from "../middleware/detectLang.js";
+import { buildR2PublicUrl } from "../utils/mediaUrls.js";
 
 const router = Router();
 
@@ -27,13 +28,7 @@ router.get("/images/:id", async (req, res) => {
     }
 
     if (image.klic_uloziste) {
-      const publicUrl = process.env.R2_PUBLIC_URL;
-
-      if (!publicUrl) {
-        throw new Error("R2_PUBLIC_URL is not configured");
-      }
-
-      const mediaUrl = `${publicUrl.replace(/\/$/, "")}/${image.klic_uloziste}`;
+      const mediaUrl = buildR2PublicUrl(image.klic_uloziste);
 
       res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
 

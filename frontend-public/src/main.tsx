@@ -4,11 +4,14 @@ import App from "./App";
 import "./styles/global.css";
 import { LangProvider } from "./i18n/LangProvider";
 import { AuthProvider } from "./Auth/AuthProvider";
+import { HelmetProvider } from "react-helmet-async";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <LangProvider>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
-  </LangProvider>,
+  <HelmetProvider>
+    <LangProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </LangProvider>
+  </HelmetProvider>,
 );

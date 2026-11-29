@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -16,6 +15,7 @@ import ShimmerLoader from "../General/ShimmerLoader";
 
 type GalleryProp = {
   id: number;
+  url: string;
   mimeType?: string;
   alt: string;
 };
@@ -25,7 +25,6 @@ type Props = {
   index: number;
 };
 
-const VITE_API_URL = import.meta.env.VITE_API_URL;
 const SWIPE_DURATION = 300;
 
 export default function ListingGallery({ imagesProp, index }: Props) {
@@ -53,16 +52,7 @@ export default function ListingGallery({ imagesProp, index }: Props) {
   const resetFrame = useRef<number | null>(null);
   const unlockFrame = useRef<number | null>(null);
 
-  const images = useMemo(
-    () =>
-      imagesProp.map((img) => ({
-        id: img.id,
-        url: `${VITE_API_URL}/api/files/images/${img.id}`,
-        mimeType: img.mimeType,
-        alt: img.alt,
-      })),
-    [imagesProp],
-  );
+  const images = imagesProp;
 
   const count = images.length;
   const safeIndex = count ? activeIndex % count : 0;

@@ -21,3 +21,24 @@ export interface NewsIndexableUrl extends IndexableUrl {
   id: number;
   langId: LangId;
 }
+
+export interface PageMetadata {
+  lang: Lang;
+
+  title: string;
+  description?: string;
+
+  canonical?: string;
+  alternates?: UrlAlternate[];
+
+  noindex?: boolean;
+
+  ogType?: "website" | "article";
+  ogImage?: string;
+  ogImageAlt?: string;
+  preloadImage?: string;
+}
+export interface ResolvedPageMetadata {
+  status: 200 | 404;
+  metadata: PageMetadata;
+}

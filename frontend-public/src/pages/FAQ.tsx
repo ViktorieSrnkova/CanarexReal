@@ -1,4 +1,3 @@
-import SEO from "../components/SEO/Meta";
 import { useT } from "../i18n";
 import "../styles/pages/faq.css";
 
@@ -7,11 +6,6 @@ function FAQ() {
   return (
     <section>
       <div className="wrap">
-        <SEO
-          title={t("SEO.FAQ_title")}
-          description={t("SEO.FAQ_description")}
-          noindex
-        />
         <div className="description-wrapper faq">
           <p className="eyebrow">{t("FAQ.subtitle")}</p>
           <h1>{t("FAQ.title")}</h1>

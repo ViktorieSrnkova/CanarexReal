@@ -87,6 +87,11 @@ export async function getPublishedListing(index: number, langId: LangId) {
       },
 
       obrazky: {
+        where: {
+          mime_typ: {
+            startsWith: "image/",
+          },
+        },
         orderBy: {
           poradi: "asc",
         },
@@ -94,6 +99,7 @@ export async function getPublishedListing(index: number, langId: LangId) {
         select: {
           id: true,
           mime_typ: true,
+          klic_uloziste: true,
         },
       },
     },
@@ -217,11 +223,15 @@ export async function getPublishedNews(id: number, langId: LangId) {
       obrazky: {
         where: {
           poradi: 0,
+          mime_typ: {
+            startsWith: "image/",
+          },
         },
         take: 1,
         select: {
           id: true,
           mime_typ: true,
+          klic_uloziste: true,
         },
       },
     },

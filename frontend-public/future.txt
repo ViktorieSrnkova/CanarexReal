@@ -1,0 +1,29 @@
+function getPreferredLanguage(): Lang {
+  const saved = localStorage.getItem("preferredLanguage");
+
+  if (saved && isLang(saved)) {
+    return saved;
+  }
+
+  for (const browserLang of navigator.languages) {
+    const code = browserLang.toLowerCase().split("-")[0];
+
+    if (isLang(code)) {
+      return code;
+    }
+  }
+
+  return "cs";
+}
+
+<Route
+  path="/"
+  element={
+    <Navigate
+      to={`/${getPreferredLanguage()}`}
+      replace
+    />
+  }
+/>
+
+pro automaticky presmerovavani jazyka pri prvnim nacteni stranky

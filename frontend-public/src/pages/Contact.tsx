@@ -1,21 +1,18 @@
 import { lazy, Suspense } from "react";
 const Map = lazy(() => import("../components/General/Map"));
-import { useT } from "../i18n";
 import "../styles/pages/contact.css";
-import SEO from "../components/SEO/Meta";
-import { formatPhoneNumber } from "../utils/formatting";
 import Socials from "../components/Contact/Socials";
 import Medalions from "../components/Contact/Medalions";
 import FormSection from "../components/Forms/FormSection";
+import JsonLd from "../components/SEO/JsonLd";
+import { formatPhoneNumber } from "../utils/formatting";
+import { useT } from "../i18n";
 
 function Contact() {
   const t = useT();
-
   return (
     <>
-      <SEO
-        title={t("SEO.Contact_title")}
-        description={t("SEO.Contact_description")}
+      <JsonLd
         schema={{
           "@context": "https://schema.org",
           "@type": "RealEstateAgent",

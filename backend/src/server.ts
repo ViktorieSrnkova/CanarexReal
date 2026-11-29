@@ -20,6 +20,8 @@ import cron from "node-cron";
 import { cleanupTempImages } from "./jobs/cleanupImage.js";
 import { testSMTP } from "./services/email.js";
 import { langMiddleware } from "./middleware/lang.js";
+import htmlRouter from "./routes/SEO/html.routes.js";
+import metadataRouter from "./routes/SEO/metadata.routes.js";
 
 dotenv.config();
 
@@ -49,9 +51,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/favorites", favoritesRouter);
 app.use("/api/forms", formsRouter);
-
+app.use("/api/seo", metadataRouter);
 app.use("/api/files", filesRouter);
 app.use("/", sitemapRouter);
+app.use("/", htmlRouter);
 //app.use("/api/admin/uploads", express.static("uploads"));
 
 app.get("/", (req, res) => {

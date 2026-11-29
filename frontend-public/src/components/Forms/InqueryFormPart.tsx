@@ -7,17 +7,31 @@ import type { FormErrorMap } from "./InqueryFormPartRHF";
 import { useId } from "react";
 import CheckboxOptions from "./CheckboxOptions";
 import { useLang } from "../../hooks/i18n/useLang";
+import type { ListingFilterValues } from "../../types/filters";
 
-type Props = {
-  value: FormValues;
+type SharedProps = {
   errors?: FormErrorMap;
-  onChange: (patch: InquiryFormPatch) => void;
-  hasDate: boolean;
   priceRange?: number[];
   sizeRange?: number[];
 };
 
+type FilterProps = SharedProps & {
+  isFilter: true;
+  value: ListingFilterValues;
+  onChange: (patch: Partial<ListingFilterValues>) => void;
+  hasDate: false;
+};
+type InquiryProps = SharedProps & {
+  isFilter: false;
+  value: FormValues;
+  onChange: (patch: InquiryFormPatch) => void;
+  hasDate: boolean;
+};
+
+type Props = FilterProps | InquiryProps;
+
 export default function InqueryFormPart({
+  isFilter,
   value,
   errors,
   onChange,
@@ -28,11 +42,16 @@ export default function InqueryFormPart({
   const t = useT();
   const id = useId();
   const { lang } = useLang();
-  const radioDateId = `${id}- radioDateId`;
-  const radioUnknownId = `${id}- radioUnknownId`;
+  const radioDateId = `${id}-radioDateId`;
+  const radioUnknownId = `${id}-radioUnknownId`;
 
-  const mode = value.arrivalMode;
+  const mode = isFilter ? null : value.arrivalMode;
 
+  const minPrice = priceRange?.[0] ?? 80000;
+  const maxPrice = priceRange?.[1] ?? 2000000;
+
+  const minSize = sizeRange?.[0] ?? 0;
+  const maxSize = sizeRange?.[1] ?? 5000;
   return (
     <div className="inquiry-form">
       <ToggleGroup
@@ -51,20 +70,20 @@ export default function InqueryFormPart({
       <RangeSlider
         label={t("form.price")}
         valueLabel=" €"
-        min={priceRange?.[0] ?? 80000}
-        max={priceRange?.[1] ?? 2000000}
+        min={minPrice}
+        max={maxPrice}
         step={10000}
-        value={[value.priceFrom ?? 80000, value.priceTo ?? 2000000]}
+        value={[value.priceFrom ?? minPrice, value.priceTo ?? maxPrice]}
         onChange={([min, max]) => onChange({ priceFrom: min, priceTo: max })}
         showNumberInputs
       />
       <RangeSlider
         label={t("form.size")}
         valueLabel=" m²"
-        min={sizeRange?.[0] ?? 0}
-        max={sizeRange?.[1] ?? 5000}
+        min={minSize}
+        max={maxSize}
         step={1}
-        value={[value.sizeFrom ?? 0, value.sizeTo ?? 5000]}
+        value={[value.sizeFrom ?? minSize, value.sizeTo ?? maxSize]}
         onChange={([min, max]) => onChange({ sizeFrom: min, sizeTo: max })}
         showNumberInputs
       />
@@ -96,7 +115,7 @@ export default function InqueryFormPart({
       {errors?.bathrooms && (
         <span className="error">{t("form.toggleErr")}</span>
       )}
-      {hasDate && (
+      {!isFilter && hasDate && (
         <div className="field" id="arrival-field">
           <span>{t("form.since") + "*"}</span>
 

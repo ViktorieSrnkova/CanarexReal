@@ -4,15 +4,37 @@ import { useLang } from "./i18n/useLang";
 import { LANGUAGE_TO_ID } from "../types/general";
 import { useRanges } from "../RangesContext";
 import type { ListingThumbnail } from "../types/rawApi";
-import type { FormValues } from "../types/forms";
-import type { ListingSort } from "../types/filters";
+import type {
+  ListingFilters,
+  ListingFilterValues,
+  ListingSort,
+} from "../types/filters";
 import { getListingsThumbs, getListingByThumb } from "../api/listings";
 import { addFavorite, removeFavorite } from "../api/favorites";
 import { useAuth } from "../Auth/authStore";
+import type { SetStateAction } from "react";
 
 type Props = {
   paginated?: boolean;
 };
+
+const FALLBACK_RANGE: [number, number] = [0, 1];
+
+function parseArray(val: string | null): number[] {
+  if (!val) return [];
+
+  return val
+    .split(",")
+    .filter((item) => item.trim() !== "")
+    .map(Number)
+    .filter((item) => Number.isInteger(item) && item > 0);
+}
+
+function parseOptionalNumber(value: string | null) {
+  if (value === null || value.trim() === "") return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
 export function useListings({ paginated = true }: Props) {
   const ranges = useRanges();
   const { lang } = useLang();
@@ -27,61 +49,56 @@ export function useListings({ paginated = true }: Props) {
   const [listings, setListings] = useState<ListingThumbnail[]>([]);
   const [total, setTotal] = useState(0);
 
+  const rangesReady = ranges !== null;
+  const priceRange = ranges?.price ?? FALLBACK_RANGE;
+  const sizeRange = ranges?.size ?? FALLBACK_RANGE;
+
+  const handleIndexSearch = (index: number) => {
+    setURL({ index, page: 1, selected: index });
+    handleFiltersOpenChange(false);
+  };
+
+  const clearIndexSearch = () => {
+    setURL({ index: null, selected: null, page: 1 });
+    handleFiltersOpenChange(false);
+  };
+
   const page = Number(searchParams.get("page") || 1);
   const sort = (searchParams.get("sort") as ListingSort) || "date";
   const hideSold = searchParams.get("hideSold") === "true";
-  const totalPages = Math.ceil(total / limit);
-
-  const rangesReady = ranges !== null;
-  const fallbackRange = useMemo<[number, number]>(() => [0, 0], []);
-  const priceRange = ranges?.price ?? fallbackRange;
-  const sizeRange = ranges?.size ?? fallbackRange;
   const indexParam = searchParams.get("index");
+  const typeParam = searchParams.get("type");
+  const priceFromParam = searchParams.get("priceFrom");
+  const priceToParam = searchParams.get("priceTo");
+  const sizeFromParam = searchParams.get("sizeFrom");
+  const sizeToParam = searchParams.get("sizeTo");
+  const bedroomsParam = searchParams.get("bedrooms");
+  const bathroomsParam = searchParams.get("bathrooms");
+
   const searchedIndex = indexParam ? Number(indexParam) : null;
   const isIndexSearchActive =
     searchedIndex !== null &&
     Number.isInteger(searchedIndex) &&
     searchedIndex >= 250000 &&
     searchedIndex <= 270000;
-  const handleIndexSearch = (index: number) => {
-    setURL({ index, page: 1, selected: index });
-    setFiltersOpen(false);
-  };
-
-  const clearIndexSearch = () => {
-    setURL({ index: null, selected: null, page: 1 });
-    setFiltersOpen(false);
-  };
-  const parseArray = (val: string | null) =>
-    val ? val.split(",").map(Number) : [];
-  const paged = paginated ? page : 1;
-  const listingFilterString = [
-    "type",
-    "priceFrom",
-    "priceTo",
-    "sizeFrom",
-    "sizeTo",
-    "bedrooms",
-    "bathrooms",
-  ]
-    .map((key) => `${key}=${searchParams.get(key) ?? ""}`)
-    .join("&");
-  const filtersReady = !!priceRange && !!sizeRange;
 
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const totalPages = Math.ceil(total / limit);
+  const paged = paginated ? page : 1;
+
   useEffect(() => {
-    if (filtersOpen) {
-      document.body.classList.add("no-scroll");
-    } else {
+    document.body.classList.toggle("no-scroll", filtersOpen);
+    return () => {
       document.body.classList.remove("no-scroll");
-    }
+    };
   }, [filtersOpen]);
+
   useLayoutEffect(() => {
-    requestAnimationFrame(() => {
-      window.scrollTo(0, 0);
-    });
+    window.scrollTo(0, 0);
   }, [page]);
-  const defaultFilters = useMemo<FormValues>(
+
+  const defaultFilters = useMemo<ListingFilterValues>(
     () => ({
       type: [],
       priceFrom: priceRange[0],
@@ -90,35 +107,63 @@ export function useListings({ paginated = true }: Props) {
       sizeTo: sizeRange[1],
       bedrooms: [],
       bathrooms: [],
-      arrivalMode: "unknown",
-      arrival: null,
     }),
     [priceRange, sizeRange],
   );
 
-  const filters = useMemo<FormValues>(
+  const filters = useMemo<ListingFilters>(
     () => ({
-      type: parseArray(searchParams.get("type")),
-      priceFrom: Number(searchParams.get("priceFrom") || priceRange[0]),
-      priceTo: Number(searchParams.get("priceTo") || priceRange[1]),
-      sizeFrom: Number(searchParams.get("sizeFrom") || sizeRange[0]),
-      sizeTo: Number(searchParams.get("sizeTo") || sizeRange[1]),
-      bedrooms: parseArray(searchParams.get("bedrooms")),
-      bathrooms: parseArray(searchParams.get("bathrooms")),
-      arrivalMode: "unknown",
-      arrival: null,
+      type: parseArray(typeParam),
+      priceFrom: parseOptionalNumber(priceFromParam),
+      priceTo: parseOptionalNumber(priceToParam),
+      sizeFrom: parseOptionalNumber(sizeFromParam),
+      sizeTo: parseOptionalNumber(sizeToParam),
+      bedrooms: parseArray(bedroomsParam),
+      bathrooms: parseArray(bathroomsParam),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listingFilterString, priceRange, sizeRange],
+    [
+      typeParam,
+      priceFromParam,
+      priceToParam,
+      sizeFromParam,
+      sizeToParam,
+      bedroomsParam,
+      bathroomsParam,
+    ],
   );
-  const [formFilters, setFormFilters] = useState<FormValues>(() => filters);
-  useEffect(() => {
-    if (!rangesReady) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFormFilters(filters);
-  }, [rangesReady, filters]);
 
-  const setURL = (updates: Record<string, string | number | null>) => {
+  const appliedFormFilters: ListingFilterValues = {
+    type: filters.type ?? defaultFilters.type,
+
+    priceFrom: filters.priceFrom ?? defaultFilters.priceFrom,
+
+    priceTo: filters.priceTo ?? defaultFilters.priceTo,
+
+    sizeFrom: filters.sizeFrom ?? defaultFilters.sizeFrom,
+
+    sizeTo: filters.sizeTo ?? defaultFilters.sizeTo,
+
+    bedrooms: filters.bedrooms ?? defaultFilters.bedrooms,
+
+    bathrooms: filters.bathrooms ?? defaultFilters.bathrooms,
+  };
+  const [draftFilters, setDraftFilters] = useState<ListingFilterValues | null>(
+    null,
+  );
+
+  const formFilters = draftFilters ?? appliedFormFilters;
+
+  const setFormFilters = (action: SetStateAction<ListingFilterValues>) => {
+    setDraftFilters((previous) => {
+      const current = previous ?? appliedFormFilters;
+
+      return typeof action === "function" ? action(current) : action;
+    });
+  };
+
+  const setURL = (
+    updates: Record<string, number | null | undefined | string>,
+  ) => {
     setSearchParams((prev) => {
       const p = new URLSearchParams(prev);
 
@@ -132,7 +177,8 @@ export function useListings({ paginated = true }: Props) {
   };
 
   useEffect(() => {
-    const load = async () => {
+    let cancelled = false;
+    async function load() {
       setIsLoading(true);
 
       try {
@@ -141,6 +187,8 @@ export function useListings({ paginated = true }: Props) {
             { index: searchedIndex },
             langId,
           );
+          if (cancelled) return;
+
           setListings([listing]);
           setTotal(1);
           return;
@@ -153,29 +201,38 @@ export function useListings({ paginated = true }: Props) {
           sort,
           ...(paginated && hideSold ? { hideSold: true } : {}),
         });
+        if (cancelled) return;
 
         setListings(thumbnails);
         setTotal(total);
       } catch (err) {
+        if (cancelled) return;
         console.error(err);
         setListings([]);
         setTotal(0);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
-    };
+    }
 
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     paged,
     langId,
-    listingFilterString,
+    filters,
     sort,
     hideSold,
-    rangesReady,
     user,
     searchedIndex,
+    isIndexSearchActive,
+    limit,
+    paginated,
   ]);
 
   const setPage = (p: number) => {
@@ -185,46 +242,55 @@ export function useListings({ paginated = true }: Props) {
   const setSort = (val: ListingSort) => {
     setURL({ sort: val, page: 1 });
   };
+
   const setHideSold = (value: boolean) => {
     setURL({
       hideSold: value ? "true" : null,
       page: 1,
     });
   };
+
   const handleSubmit = () => {
+    if (!rangesReady) return;
+
     setURL({
       page: 1,
-      priceFrom: formFilters.priceFrom,
-      priceTo: formFilters.priceTo,
-      sizeFrom: formFilters.sizeFrom,
-      sizeTo: formFilters.sizeTo,
-      type: formFilters.type.join(","),
-      bedrooms: formFilters.bedrooms.join(","),
-      bathrooms: formFilters.bathrooms.join(","),
+      priceFrom:
+        formFilters.priceFrom === defaultFilters.priceFrom
+          ? null
+          : formFilters.priceFrom,
+      priceTo:
+        formFilters.priceTo === defaultFilters.priceTo
+          ? null
+          : formFilters.priceTo,
+      sizeFrom:
+        formFilters.sizeFrom === defaultFilters.sizeFrom
+          ? null
+          : formFilters.sizeFrom,
+      sizeTo:
+        formFilters.sizeTo === defaultFilters.sizeTo
+          ? null
+          : formFilters.sizeTo,
+      type: formFilters.type.join(",") || null,
+      bedrooms: formFilters.bedrooms.join(",") || null,
+      bathrooms: formFilters.bathrooms.join(",") || null,
     });
-
+    setDraftFilters(null);
     setFiltersOpen(false);
   };
   const handleClear = () => {
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-
-      [
-        "type",
-        "priceFrom",
-        "priceTo",
-        "sizeFrom",
-        "sizeTo",
-        "bedrooms",
-        "bathrooms",
-      ].forEach((key) => p.delete(key));
-
-      p.set("page", "1");
-
-      return p;
+    setURL({
+      type: null,
+      priceFrom: null,
+      priceTo: null,
+      sizeFrom: null,
+      sizeTo: null,
+      bedrooms: null,
+      bathrooms: null,
+      page: 1,
     });
 
-    setFormFilters(defaultFilters);
+    setDraftFilters(null);
     setFiltersOpen(false);
   };
   const isDefault =
@@ -245,13 +311,18 @@ export function useListings({ paginated = true }: Props) {
   }
 
   const hasAppliedFilters =
-    filters.type.length > 0 ||
-    filters.priceFrom !== defaultFilters.priceFrom ||
-    filters.priceTo !== defaultFilters.priceTo ||
-    filters.sizeFrom !== defaultFilters.sizeFrom ||
-    filters.sizeTo !== defaultFilters.sizeTo ||
-    filters.bedrooms.length > 0 ||
-    filters.bathrooms.length > 0;
+    (filters.type?.length ?? 0) > 0 ||
+    filters.priceFrom !== undefined ||
+    filters.priceTo !== undefined ||
+    filters.sizeFrom !== undefined ||
+    filters.sizeTo !== undefined ||
+    (filters.bedrooms?.length ?? 0) > 0 ||
+    (filters.bathrooms?.length ?? 0) > 0;
+
+  const handleFiltersOpenChange = (open: boolean) => {
+    setDraftFilters(null);
+    setFiltersOpen(open);
+  };
 
   return {
     listings,
@@ -262,9 +333,9 @@ export function useListings({ paginated = true }: Props) {
     toggleFavoriteApi,
     formFilters,
     setFormFilters,
-    filtersReady,
+    rangesReady,
     filtersOpen,
-    setFiltersOpen,
+    setFiltersOpen: handleFiltersOpenChange,
     setListings,
     handleSubmit,
     handleClear,
@@ -275,7 +346,6 @@ export function useListings({ paginated = true }: Props) {
     isDefault,
     searchedIndex,
     clearIndexSearch,
-    rangesReady,
     priceRange,
     sizeRange,
     isIndexSearchActive,

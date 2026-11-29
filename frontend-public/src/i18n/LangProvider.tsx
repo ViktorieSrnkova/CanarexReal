@@ -3,21 +3,26 @@ import { LangContext } from "./langContext";
 import type { Language } from "../types/general";
 
 const getInitialLang = (): Language => {
-  const path = window.location.pathname;
+  const pathLang = window.location.pathname.split("/")[1];
 
-  if (path.startsWith("/cs")) return "cs";
-  if (path.startsWith("/sk")) return "sk";
-  if (path.startsWith("/en")) return "en";
+  if (pathLang === "cs" || pathLang === "en" || pathLang === "sk") {
+    return pathLang;
+  }
 
   const saved = localStorage.getItem("lang");
+
   if (saved === "cs" || saved === "en" || saved === "sk") {
     return saved;
   }
 
-  const browserLang = navigator.language;
+  for (const language of navigator.languages ?? [navigator.language]) {
+    const code = language.toLowerCase().split("-")[0];
 
-  if (browserLang.startsWith("cs")) return "cs";
-  if (browserLang.startsWith("sk")) return "sk";
+    if (code === "cs" || code === "en" || code === "sk") {
+      return code;
+    }
+  }
+
   return "en";
 };
 

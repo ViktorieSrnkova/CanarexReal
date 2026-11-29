@@ -5,6 +5,8 @@ import {
   listingThumbnailSelect,
   listingWithLang,
 } from "../lib/prismaSelect.js";
+import { mapListingMedia } from "../utils/mediaUrls.js";
+import { PUBLISHED_LISTING_WHERE } from "../services/SEO/publishedContent.service.js";
 
 const router = Router();
 
@@ -83,11 +85,10 @@ router.get("/", async (req: AuthRequest, res) => {
     const userId = req.user!.userId;
     const langId = req.langId ?? 2;
     const where = {
-      ...listingWithLang(langId),
-      uzivatelske_oblibene: {
-        some: {
-          uzivatele_id: userId,
-        },
+      uzivatele_id: userId,
+      inzeraty: {
+        ...PUBLISHED_LISTING_WHERE,
+        ...listingWithLang(langId),
       },
     };
 
@@ -95,7 +96,7 @@ router.get("/", async (req: AuthRequest, res) => {
       prisma.uzivatelske_oblibene.findMany({
         skip,
         take: limit,
-        where: { uzivatele_id: userId },
+        where,
         orderBy: { datum_vytvoreni: "desc" },
         select: {
           inzeraty: {
@@ -105,9 +106,7 @@ router.get("/", async (req: AuthRequest, res) => {
       }),
 
       prisma.uzivatelske_oblibene.count({
-        where: {
-          uzivatele_id: userId,
-        },
+        where,
       }),
     ]);
 
@@ -115,7 +114,7 @@ router.get("/", async (req: AuthRequest, res) => {
       const { uzivatelske_oblibene, ...rest } = favorite.inzeraty;
 
       return {
-        ...rest,
+        ...mapListingMedia(rest),
         is_favorite: true,
       };
     });
