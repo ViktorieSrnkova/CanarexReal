@@ -7,7 +7,7 @@ import { getPublishedListingUrls } from "../services/SEO/publishedContent.servic
 
 import type { Lang } from "../config/languages.js";
 
-const MAX_LEGACY_INDEX = 260230;
+const MAX_LEGACY_INDEX = 260242;
 
 const LEGACY_PATH_BUILDERS: Record<Lang, (index: number) => string> = {
   cs: (index) => `/properties/${index}/cz`,
