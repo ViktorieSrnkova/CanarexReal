@@ -472,6 +472,8 @@
 /en/properties/260240/en/ /en/listings/260240;
 /en/properties/260241/en /en/listings/260241;
 /en/properties/260241/en/ /en/listings/260241;
+/en/properties/260242/en /en/listings/260242;
+/en/properties/260242/en/ /en/listings/260242;
 /properties/250330/cz /cs/listings/250330;
 /properties/250330/cz/ /cs/listings/250330;
 /properties/250491/cz /cs/listings/250491;
@@ -954,6 +956,8 @@
 /properties/260240/cz/ /cs/listings/260240;
 /properties/260241/cz /cs/listings/260241;
 /properties/260241/cz/ /cs/listings/260241;
+/properties/260242/cz /cs/listings/260242;
+/properties/260242/cz/ /cs/listings/260242;
 /sk/properties/250330/sk /sk/listings/250330;
 /sk/properties/250330/sk/ /sk/listings/250330;
 /sk/properties/250491/sk /sk/listings/250491;
@@ -1428,3 +1432,5 @@
 /sk/properties/260240/sk/ /sk/listings/260240;
 /sk/properties/260241/sk /sk/listings/260241;
 /sk/properties/260241/sk/ /sk/listings/260241;
+/sk/properties/260242/sk /sk/listings/260242;
+/sk/properties/260242/sk/ /sk/listings/260242;
