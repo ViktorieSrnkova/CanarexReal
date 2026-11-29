@@ -9,6 +9,11 @@ import { detectLang, type PublicRequest } from "../middleware/detectLang.js";
 import type { Prisma } from "@prisma/client";
 import { optionalUser, type AuthRequest } from "../middleware/auth.js";
 import { CZECH_LANG_ID, FIRST_PAGE, PAGE_LIMIT } from "../constants.js";
+import {
+  PUBLISHED_LISTING_WHERE,
+  publishedListingWhere,
+} from "../services/SEO/publishedContent.service.js";
+import { isLangId } from "../config/languages.js";
 
 const router = Router();
 router.use(detectLang);
@@ -144,9 +149,7 @@ router.get("/fx-rates", async (req, res) => {
 router.get("/ranges", async (req, res) => {
   try {
     const { _min, _max } = await prisma.inzeraty.aggregate({
-      where: {
-        reprezentativni: true,
-      },
+      where: PUBLISHED_LISTING_WHERE,
       _min: {
         cena_v_eur: true,
         velikost: true,
@@ -181,7 +184,7 @@ router.get("/", optionalUser, async (req: AuthRequest, res) => {
         where: {
           ...listingWithLang(langId),
           ...where,
-          reprezentativni: true,
+          ...PUBLISHED_LISTING_WHERE,
         },
         select: listingThumbnailSelect(langId, userId),
       }),
@@ -190,7 +193,7 @@ router.get("/", optionalUser, async (req: AuthRequest, res) => {
         where: {
           ...listingWithLang(langId),
           ...where,
-          reprezentativni: true,
+          ...PUBLISHED_LISTING_WHERE,
         },
       }),
     ]);
@@ -221,7 +224,7 @@ router.get("/home", optionalUser, async (req: AuthRequest, res) => {
     const userId = req.user?.userId ?? undefined;
     const thumbnailsRaw = await prisma.inzeraty.findMany({
       where: {
-        reprezentativni: true,
+        ...PUBLISHED_LISTING_WHERE,
         statusy_id: 1,
         inzeraty_preklady: {
           some: {
@@ -259,7 +262,7 @@ router.get("/map", async (req, res) => {
       where: {
         ...listingWithLang(langId),
         ...filter,
-        reprezentativni: true,
+        ...PUBLISHED_LISTING_WHERE,
       },
       select: {
         index: true,
@@ -301,7 +304,7 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
       id !== undefined
         ? {
             id,
-            reprezentativni: true,
+            ...PUBLISHED_LISTING_WHERE,
             inzeraty_preklady: {
               some: {
                 jazyky_id: langId,
@@ -310,7 +313,7 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
           }
         : {
             index: index!,
-            reprezentativni: true,
+            ...PUBLISHED_LISTING_WHERE,
             inzeraty_preklady: {
               some: {
                 jazyky_id: langId,
@@ -357,15 +360,7 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
     const userId = req.user?.userId ?? undefined;
 
     const listing = await prisma.inzeraty.findFirst({
-      where: {
-        index,
-        reprezentativni: true,
-        inzeraty_preklady: {
-          some: {
-            jazyky_id: langId,
-          },
-        },
-      },
+      where: publishedListingWhere(index, langId),
       select: listingDetailSelect(langId, userId),
     });
 
@@ -441,7 +436,7 @@ router.get("/:id/similar", optionalUser, async (req: AuthRequest, res) => {
     const userId = req.user?.userId ?? undefined;
 
     const baseListing = await prisma.inzeraty.findFirst({
-      where: { id, reprezentativni: true },
+      where: { id, ...PUBLISHED_LISTING_WHERE },
       select: {
         cena_v_eur: true,
         typy_nemovitosti_id: true,
@@ -458,7 +453,7 @@ router.get("/:id/similar", optionalUser, async (req: AuthRequest, res) => {
     const candidates = await prisma.inzeraty.findMany({
       where: {
         id: { not: id },
-        reprezentativni: true,
+        ...PUBLISHED_LISTING_WHERE,
         statusy_id: 1,
         typy_nemovitosti_id: baseListing.typy_nemovitosti_id,
         cena_v_eur: {

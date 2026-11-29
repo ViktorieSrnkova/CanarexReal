@@ -1000,7 +1000,7 @@ router.put("/:id", async (req, res) => {
     }
 
     const body = req.body;
-    await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.inzeraty.findFirst({
         where: {
           index: Number(body.index),
@@ -1011,10 +1011,7 @@ router.put("/:id", async (req, res) => {
       });
 
       if (existing) {
-        return res.status(409).json({
-          error: "INDEX_EXISTS",
-          message: "Tento index už existuje",
-        });
+        return { status: "INDEX_EXISTS" } as const;
       }
 
       const propertyType = await tx.typy_nemovitosti.findFirst({
@@ -1022,7 +1019,7 @@ router.put("/:id", async (req, res) => {
       });
 
       if (!propertyType) {
-        return res.status(400).json({ error: "Invalid property type" });
+        return { status: "INVALID_PROPERTY_TYPE" } as const;
       }
 
       await tx.inzeraty.update({
@@ -1086,9 +1083,23 @@ router.put("/:id", async (req, res) => {
         translationsObj: body.translations ?? {},
         langIdMap,
       });
+      return { status: "SUCCESS" } as const;
     });
+    if (result.status === "INDEX_EXISTS") {
+      return res.status(409).json({
+        error: "INDEX_EXISTS",
+        message: "Tento index už existuje",
+      });
+    }
 
-    res.json({ success: true });
+    if (result.status === "INVALID_PROPERTY_TYPE") {
+      return res.status(400).json({
+        error: "Invalid property type",
+        message: "Neexistující typ nemovitosti",
+      });
+    }
+
+    return res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to update listing" });

@@ -12,9 +12,8 @@ import newsRouter from "./routes/news.js";
 import adminNewsRouter from "./routes/news-management.js";
 import formsManagementRouter from "./routes/forms-management.js";
 import filesRouter from "./routes/images.js";
-
+import sitemapRouter from "./routes/SEO/sitemap.routes.js";
 import formsRouter from "./routes/forms.js";
-import sitemapRoute from "./routes/sitemap.js";
 import mediaRoutes from "./routes/admin-media.js";
 import cors from "cors";
 import cron from "node-cron";
@@ -52,7 +51,7 @@ app.use("/api/favorites", favoritesRouter);
 app.use("/api/forms", formsRouter);
 
 app.use("/api/files", filesRouter);
-app.use("/", sitemapRoute);
+app.use("/", sitemapRouter);
 //app.use("/api/admin/uploads", express.static("uploads"));
 
 app.get("/", (req, res) => {
