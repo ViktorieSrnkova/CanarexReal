@@ -1,4 +1,4 @@
-import { LANGUAGES, type Lang } from "./languages";
+import { LANGUAGES, type Lang } from "./languages.js";
 
 export const BASE_URL = "https://canarexreal.com";
 

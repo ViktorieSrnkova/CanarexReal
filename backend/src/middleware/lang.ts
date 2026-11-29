@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 
-import { CZECH_LANG_ID, isLangId } from "../config/languages";
+import { CZECH_LANG_ID, isLangId } from "../config/languages.js";
 
 export const langMiddleware: RequestHandler = (req, res, next) => {
   const rawLang = req.headers["x-lang-id"];

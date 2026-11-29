@@ -1,4 +1,4 @@
-import type { Lang, LangId } from "../config/languages";
+import type { Lang, LangId } from "../config/languages.js";
 
 export interface UrlAlternate {
   lang: Lang;

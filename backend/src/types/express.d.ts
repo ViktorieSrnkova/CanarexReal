@@ -1,5 +1,5 @@
 import "express";
-import type { LangId } from "../config/languages";
+import type { LangId } from "../config/languages.js";
 
 declare global {
   namespace Express {

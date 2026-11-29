@@ -1,6 +1,6 @@
-import { getLangCode, type LangId } from "../config/languages";
+import { getLangCode, type LangId } from "../config/languages.js";
 
-import { BASE_URL } from "../config/pageRoutes";
+import { BASE_URL } from "../config/pageRoutes.js";
 
 export function buildListingPath(index: number, langId: LangId): string {
   return `/${getLangCode(langId)}/listings/${index}`;
