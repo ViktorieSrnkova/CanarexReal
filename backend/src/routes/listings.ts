@@ -14,6 +14,7 @@ import {
   publishedListingWhere,
 } from "../services/SEO/publishedContent.service.js";
 import { isLangId } from "../config/languages.js";
+import { mapListingMedia } from "../utils/mediaUrls.js";
 
 const router = Router();
 router.use(detectLang);
@@ -201,7 +202,7 @@ router.get("/", optionalUser, async (req: AuthRequest, res) => {
       const { uzivatelske_oblibene, ...rest } = thumbnail;
 
       return {
-        ...rest,
+        ...mapListingMedia(rest),
         is_favorite: Boolean(userId && uzivatelske_oblibene?.length),
       };
     });
@@ -240,7 +241,7 @@ router.get("/home", optionalUser, async (req: AuthRequest, res) => {
       const { uzivatelske_oblibene, ...rest } = item;
 
       return {
-        ...rest,
+        ...mapListingMedia(rest),
         is_favorite: Boolean(userId && uzivatelske_oblibene?.length),
       };
     });
@@ -338,7 +339,7 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
 
     res.json({
       thumb: {
-        ...thumb,
+        ...mapListingMedia(thumb),
         is_favorite: isFavorite,
         uzivatelske_oblibene: undefined,
       },
@@ -417,7 +418,7 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
     ];
 
     const response = {
-      ...listing,
+      ...mapListingMedia(listing),
       inzeraty_piktogramy: sortedPictograms,
       is_favorite: !!userId && !!listing.uzivatelske_oblibene?.length,
     };
@@ -429,14 +430,29 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
   }
 });
 
-router.get("/:id/similar", optionalUser, async (req: AuthRequest, res) => {
+router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
   try {
-    const id = Number(req.params.id);
+    const rawIndex = req.params.index;
+
+    if (typeof rawIndex !== "string" || !/^[1-9]\d*$/.test(rawIndex)) {
+      return res.status(400).json({
+        message: "Invalid listing index",
+      });
+    }
+
+    const index = Number(rawIndex);
+
+    if (!Number.isSafeInteger(index) || index > 2147483647) {
+      return res.status(400).json({
+        message: "Invalid listing index",
+      });
+    }
+
     const langId = req.langId ?? CZECH_LANG_ID;
     const userId = req.user?.userId ?? undefined;
 
     const baseListing = await prisma.inzeraty.findFirst({
-      where: { id, ...PUBLISHED_LISTING_WHERE },
+      where: { index, ...PUBLISHED_LISTING_WHERE },
       select: {
         cena_v_eur: true,
         typy_nemovitosti_id: true,
@@ -452,7 +468,7 @@ router.get("/:id/similar", optionalUser, async (req: AuthRequest, res) => {
 
     const candidates = await prisma.inzeraty.findMany({
       where: {
-        id: { not: id },
+        index: { not: index },
         ...PUBLISHED_LISTING_WHERE,
         statusy_id: 1,
         typy_nemovitosti_id: baseListing.typy_nemovitosti_id,
@@ -475,7 +491,7 @@ router.get("/:id/similar", optionalUser, async (req: AuthRequest, res) => {
         const { uzivatelske_oblibene, ...rest } = item;
 
         return {
-          ...rest,
+          ...mapListingMedia(rest),
           is_favorite: Boolean(userId && uzivatelske_oblibene?.length),
         };
       })

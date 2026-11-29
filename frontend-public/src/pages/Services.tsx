@@ -9,7 +9,6 @@ import Button from "../components/General/Button";
 import { useNavigate } from "react-router-dom";
 import "../styles/pages/services.css";
 import BaseForm from "../components/Forms/BaseForm";
-import SEO from "../components/SEO/Meta";
 
 import { useAuth } from "../Auth/authStore";
 import OurServices from "../components/Services/OurServices";
@@ -41,11 +40,6 @@ function Services() {
 
   return (
     <>
-      <SEO
-        title={t("SEO.Services_title")}
-        description={t("SEO.Services_description")}
-        noindex
-      />
       <OurServices />
 
       <section className="gray services pad">

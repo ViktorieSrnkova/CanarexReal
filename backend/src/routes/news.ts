@@ -5,6 +5,7 @@ import {
   newsWithLangWhere,
   publishedNewsWhere,
 } from "../services/SEO/publishedContent.service.js";
+import { getPublicMediaUrl } from "../utils/mediaUrls.js";
 
 const router = Router();
 router.use(detectLang);
@@ -43,6 +44,8 @@ router.get("/", async (req: PublicRequest, res) => {
             take: 1,
             select: {
               id: true,
+              klic_uloziste: true,
+              mime_typ: true,
               obrazky_preklady: {
                 where: { jazyky_id: langId },
                 take: 1,
@@ -74,6 +77,8 @@ router.get("/", async (req: PublicRequest, res) => {
         image: img
           ? {
               id: img.id,
+              url: getPublicMediaUrl(img),
+              mime_typ: img.mime_typ,
               alt: imgTr?.alt_text ?? null,
             }
           : null,
@@ -114,6 +119,8 @@ router.get("/:id", async (req: PublicRequest, res) => {
           take: 1,
           select: {
             id: true,
+            klic_uloziste: true,
+            mime_typ: true,
             obrazky_preklady: {
               where: { jazyky_id: langId },
               take: 1,
@@ -129,6 +136,7 @@ router.get("/:id", async (req: PublicRequest, res) => {
     if (!news) {
       return res.status(404).json({ message: "News not found" });
     }
+    const img = news.obrazky[0];
     const formatted = {
       id: news.id,
       datum_vytvoreni: news.datum_vytvoreni,
@@ -136,10 +144,12 @@ router.get("/:id", async (req: PublicRequest, res) => {
       titulek: news.aktuality_preklady[0]?.titulek ?? null,
       text: news.aktuality_preklady[0]?.text ?? null,
 
-      obrazek: news.obrazky?.[0]
+      obrazek: img
         ? {
-            id: news.obrazky[0].id,
-            alt: news.obrazky[0].obrazky_preklady?.[0]?.alt_text ?? null,
+            id: img.id,
+            url: getPublicMediaUrl(img),
+            mime_typ: img.mime_typ,
+            alt: img.obrazky_preklady[0]?.alt_text ?? null,
           }
         : null,
     };

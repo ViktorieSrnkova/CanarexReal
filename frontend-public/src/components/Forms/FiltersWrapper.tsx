@@ -1,9 +1,9 @@
+import type { ListingFilterValues } from "../../types/filters";
 import InqueryFormPart from "./InqueryFormPart";
-import type { FormValues } from "../../types/forms";
 
 type Props = {
-  value: FormValues;
-  onChange: React.Dispatch<React.SetStateAction<FormValues>>;
+  value: ListingFilterValues;
+  onChange: React.Dispatch<React.SetStateAction<ListingFilterValues>>;
   priceRange?: number[];
   sizeRange?: number[];
 };
@@ -11,9 +11,9 @@ type Props = {
 export default function FiltersWrapper(props: Props) {
   return (
     <InqueryFormPart
+      isFilter={true}
       value={props.value}
       hasDate={false}
-      errors={{}}
       onChange={(patch) => props.onChange((prev) => ({ ...prev, ...patch }))}
       priceRange={props.priceRange}
       sizeRange={props.sizeRange}

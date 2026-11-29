@@ -5,6 +5,7 @@ import { useLang } from "../../hooks/i18n/useLang";
 import Favorite from "../General/Favorite";
 import { useState } from "react";
 import ShimmerLoader from "../General/ShimmerLoader";
+import { getMediaUrl } from "../../utils/mediaUrls";
 
 type Props = {
   index: number;
@@ -23,14 +24,21 @@ type Props = {
   favorited?: boolean;
   onToggleFavorite?: () => void;
   inForms?: boolean;
+  obrazekUrl?: string | undefined;
 };
-const VITE_API_URL = import.meta.env.VITE_API_URL;
 function Card(props: Props) {
   const { lang } = useLang();
   const [loading, setLoading] = useState(false);
   const handleNavigate = () => {
     setLoading(true);
   };
+  const imageUrl =
+    props.obrazekId > 0
+      ? getMediaUrl({
+          id: props.obrazekId,
+          url: props.obrazekUrl,
+        })
+      : undefined;
   return (
     <div className={`card ${props.status_id === 2 ? "status-2-active" : ""}`}>
       <Link
@@ -38,16 +46,18 @@ function Card(props: Props) {
         className="card-image"
         onClick={handleNavigate}
       >
-        <ShimmerLoader
-          key={props.obrazekId}
-          loading={props.fetchpriority ? "eager" : "lazy"}
-          fetchPriority={props.fetchpriority ? "high" : "auto"}
-          src={`${VITE_API_URL}/api/files/images/${props.obrazekId}`}
-          alt={props.alt}
-          className="card-img"
-          width={315}
-          height={218}
-        />
+        {imageUrl && (
+          <ShimmerLoader
+            key={imageUrl}
+            loading={props.fetchpriority ? "eager" : "lazy"}
+            fetchPriority={props.fetchpriority ? "high" : "auto"}
+            src={imageUrl}
+            alt={props.alt}
+            className="card-img"
+            width={315}
+            height={218}
+          />
+        )}
         {loading && (
           <div className="image-loader-overlay">
             <span className="spinner" />

@@ -12,6 +12,7 @@ import { getListingByThumb } from "../api/listings";
 import React from "react";
 import { Link } from "react-router-dom";
 import Button from "../components/General/Button";
+import { getMediaUrl } from "../utils/mediaUrls";
 
 export default function UserFormsTable() {
   const [forms, setForms] = useState<FormDetail[]>([]);
@@ -211,6 +212,11 @@ export default function UserFormsTable() {
                                       koupelny={listing.koupelny}
                                       velikost={listing.velikost}
                                       obrazekId={listing.obrazky[0]?.id ?? 0}
+                                      obrazekUrl={
+                                        listing.obrazky[0]
+                                          ? getMediaUrl(listing.obrazky[0])
+                                          : undefined
+                                      }
                                       alt={
                                         listing.obrazky[0]?.obrazky_preklady[0]
                                           ?.alt_text ?? ""

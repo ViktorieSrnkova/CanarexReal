@@ -29,7 +29,6 @@ import Tooltip from "../components/General/Tooltip";
 import ListingGallery from "../components/Listing/Gallery";
 const Map = lazy(() => import("../components/General/Map"));
 import { ExpandableDescription } from "../components/Listing/ExpandableDescription";
-import SEO from "../components/SEO/Meta";
 import StructuredData from "../components/SEO/StructuredData";
 import GallerySkeleton from "../components/Listing/GallerySkeleton";
 import Favorite from "../components/General/Favorite";
@@ -40,6 +39,7 @@ import Reviews from "../components/Reviews/Reviews";
 import useImagePreloader from "../hooks/useImagePreloader";
 import { getContentText } from "../utils/getContextText";
 import ContentRenderer from "../components/Editor/ContentRenderer";
+import { getMediaUrl } from "../utils/mediaUrls";
 
 function SingleListing() {
   const t = useT();
@@ -130,12 +130,12 @@ function SingleListing() {
   }, [detail, rates, langId]);
 
   useEffect(() => {
-    if (!detail?.id) return;
+    if (!detail?.index) return;
 
     const loadSimilar = async () => {
       setLoadingSimilar(true);
       try {
-        const data = await getSimilarListings(detail.id, langId);
+        const data = await getSimilarListings(detail.index, langId);
         setSimilar(data);
       } catch (err) {
         console.error(err);
@@ -145,19 +145,16 @@ function SingleListing() {
     };
 
     loadSimilar();
-  }, [detail?.id, langId, user]);
-  const VITE_API_URL = import.meta.env.VITE_API_URL;
-  const imageUrls = useMemo(() => {
-    if (!detail?.obrazky?.length) return null;
+  }, [detail?.index, langId, user]);
 
-    return detail.obrazky
+  const imageUrls = useMemo(() => {
+    return (detail?.obrazky ?? [])
+      .filter((img) => !img.mime_typ?.startsWith("video/"))
       .slice(0, 2)
-      .map((img) => img.id)
-      .filter(Boolean)
-      .map((id) => `${VITE_API_URL}/api/files/images/${id}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      .map(getMediaUrl);
   }, [detail]);
-  useImagePreloader(imageUrls ?? []);
+
+  useImagePreloader(imageUrls);
 
   if (notAvailable) {
     return <ListingUnavailable />;
@@ -246,6 +243,7 @@ function SingleListing() {
     koupelny: detail.koupelny,
     velikost: detail.velikost,
     obrazekId: detail.obrazky[0]?.id ?? 0,
+    obrazekUrl: detail.obrazky[0] ? getMediaUrl(detail.obrazky[0]) : undefined,
     alt: detail.obrazky[0]?.obrazky_preklady[0]?.alt_text ?? "",
     status_id: detail.statusy_id,
   };
@@ -283,19 +281,17 @@ function SingleListing() {
 
   const detContent = detail?.inzeraty_preklady?.[0]?.detaily;
   const content = detail?.inzeraty_preklady?.[0]?.popis;
-  if (!content) return;
-  const seoDescription = getContentText(content).slice(0, 150);
+
+  const mainImage = detail.obrazky.find((img) =>
+    img.mime_typ?.startsWith("image/"),
+  );
   return (
     <>
-      <SEO
-        title={`${detail.inzeraty_preklady[0]?.titulek} | Reality`}
-        description={seoDescription}
-      />
       <StructuredData
         name={detail.inzeraty_preklady[0]?.titulek}
-        description={content}
+        description={getContentText(content)}
         price={detail.cena_v_eur}
-        image={`${VITE_API_URL}/api/files/images/${detail.obrazky[0]?.id}`}
+        {...(mainImage ? { image: getMediaUrl(mainImage) } : {})}
       />
       <section className="hero-listing">
         <div className="wrap">
@@ -417,8 +413,9 @@ function SingleListing() {
           <ListingGallery
             index={detail.index}
             imagesProp={
-              detail?.obrazky?.map((img) => ({
+              detail.obrazky?.map((img) => ({
                 id: img.id,
+                url: getMediaUrl(img),
                 mimeType: img.mime_typ,
                 alt: img.obrazky_preklady[0]?.alt_text ?? "",
               })) ?? []

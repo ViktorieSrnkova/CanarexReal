@@ -1,6 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import "./TiptapRenderer.css";
 import { gitHubEmojis } from "@tiptap/extension-emoji";
+import { resolveContentMediaUrl } from "../../utils/mediaUrls";
 
 type TiptapRendererProps = {
   content: JSONContent;
@@ -240,11 +241,14 @@ const renderNode = (node: JSONContent, index: number): React.ReactNode => {
     case "image": {
       const width = node.attrs?.width;
       const height = node.attrs?.height;
-      const VITE_API_URL = import.meta.env.VITE_API_URL;
+      const src = resolveContentMediaUrl(node.attrs?.src);
+
+      if (!src) return null;
+
       return (
         <img
           key={index}
-          src={`${VITE_API_URL}${node.attrs?.src}`}
+          src={src}
           alt={node.attrs?.alt ?? ""}
           title={node.attrs?.title ?? undefined}
           width={typeof width === "number" ? width : undefined}

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useLang } from "../../hooks/i18n/useLang";
 import { useT } from "../../i18n";
 import "../../styles/components/contactOverview.css";
@@ -27,9 +28,9 @@ const ContactOverview = () => {
           >
             {t("homepage.contactOverview.a1")}
           </a>
-          <a className="textlink" href={`${lang}/contact`}>
+          <Link className="textlink" to={`${lang}/contact`}>
             {t("homepage.contactOverview.inquiry")}
-          </a>
+          </Link>
         </div>
       </div>
     </section>

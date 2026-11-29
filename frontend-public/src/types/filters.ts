@@ -6,6 +6,6 @@ export type ListingFilters = {
   sizeTo?: number;
   bedrooms?: number[];
   bathrooms?: number[];
-  sort?: ListingSort;
 };
 export type ListingSort = "date" | "price_asc" | "price_desc";
+export type ListingFilterValues = Required<ListingFilters>;

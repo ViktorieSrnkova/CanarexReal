@@ -1,13 +1,11 @@
-import { useParams, Navigate, useLocation } from "react-router-dom";
-
-const validLangs = ["cs", "en", "sk"];
+import { useParams } from "react-router-dom";
+import Page404 from "../../pages/404";
 
 export function LangGuard({ children }: { children: React.ReactNode }) {
   const { lang } = useParams();
-  const location = useLocation();
 
-  if (!lang || !validLangs.includes(lang)) {
-    return <Navigate to={`/cs${location.pathname}`} replace />;
+  if (lang !== "cs" && lang !== "en" && lang !== "sk") {
+    return <Page404 />;
   }
 
   return <>{children}</>;

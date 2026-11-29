@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import SEO from "../components/SEO/Meta";
 import { useT } from "../i18n";
 import { getNewsThumbsHome } from "../api/news";
 import type { NewsThumbnail } from "../types/rawApi";
@@ -52,12 +51,6 @@ function News() {
   };
   return (
     <>
-      <SEO
-        title={t("SEO.News_title")}
-        description={t("SEO.News_description")}
-        noindex
-      />
-
       <section>
         <div className="wrap news">
           <p className="eyebrow">{t("news.eyebrow")}</p>

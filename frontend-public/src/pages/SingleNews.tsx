@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import SEO from "../components/SEO/Meta";
 import { useLang } from "../hooks/i18n/useLang";
 import { LANGUAGE_TO_ID } from "../types/general";
 import { getNewsDetail } from "../api/news";
@@ -7,6 +6,7 @@ import { useParams } from "react-router-dom";
 import type { NewsDetail } from "../types/rawApi";
 import "../styles/pages/single-news.css";
 import ContentRenderer from "../components/Editor/ContentRenderer";
+import { getMediaUrl } from "../utils/mediaUrls";
 
 function SingleNews() {
   const [news, setNews] = useState<NewsDetail | null>(null);
@@ -64,18 +64,6 @@ function SingleNews() {
     <section>
       <div className="information wrap">
         <div className="single-news">
-          <SEO
-            title={
-              news
-                ? `${news.titulek} | CanarexReal`
-                : "Načítání novinky | CanarexReal"
-            }
-            description={
-              news?.titulek ?? "Tato stránka neexistuje nebo byla odstraněna."
-            }
-            noindex={!loading && (error || !news)}
-          />
-
           {loading ? (
             <div className="wrap centerer">
               <span className="spinner" />
@@ -93,7 +81,7 @@ function SingleNews() {
               {news.obrazek && (
                 <div className="news-image">
                   <img
-                    src={`${import.meta.env.VITE_API_URL}/api/files/images/${news.obrazek.id}`}
+                    src={getMediaUrl(news.obrazek)}
                     alt={news.obrazek.alt ?? ""}
                   />
                 </div>

@@ -2,7 +2,6 @@ import Card from "../components/Listing/Card";
 import "../styles/pages/listings.css";
 import Pagination from "../components/General/Pagination";
 import { useT } from "../i18n";
-import SEO from "../components/SEO/Meta";
 import CardSkeleton from "../components/Listing/SkeletonCard";
 import { useListings } from "../hooks/useListings";
 import Filters from "../components/General/Filters";
@@ -12,6 +11,7 @@ import toast from "react-hot-toast";
 import useImagePreloader from "../hooks/useImagePreloader";
 import ToggleFilters from "../components/Listing/ToggleFilters";
 import NoFilters from "../components/Listing/NoFilters";
+import { getMediaUrl } from "../utils/mediaUrls";
 
 function Listings() {
   const t = useT();
@@ -30,7 +30,7 @@ function Listings() {
     isDefault,
     priceRange,
     sizeRange,
-    filtersReady,
+    rangesReady,
     filtersOpen,
     setFiltersOpen,
     toggleFavoriteApi,
@@ -47,20 +47,20 @@ function Listings() {
   } = useListings({
     paginated: true,
   });
-  const VITE_API_URL = import.meta.env.VITE_API_URL;
   const { user } = useAuth();
   const imageUrls = useMemo(() => {
-    if (!listings.length) return null;
-    const listingImages = listings
-      .slice(0, 2)
-      .map((l) => l.obrazky?.[0]?.id)
-      .filter(Boolean)
-      .map((id) => `${VITE_API_URL}/api/files/images/${id}`);
+    return listings.slice(0, 2).flatMap((listing) => {
+      const image = listing.obrazky?.[0];
 
-    return [...listingImages];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (!image || image.mime_typ?.startsWith("video/")) {
+        return [];
+      }
+
+      return [getMediaUrl(image)];
+    });
   }, [listings]);
-  useImagePreloader(imageUrls ?? []);
+
+  useImagePreloader(imageUrls);
 
   const handleToggleFavorite = async (id: number, isFavorite: boolean) => {
     if (!user) {
@@ -86,17 +86,10 @@ function Listings() {
       toast.error(t("favorites.serverFailed"));
     }
   };
-  if (!filtersReady) {
-    return <p>{t("general.loading")}</p>;
-  }
 
   return (
     <>
       <section>
-        <SEO
-          title={t("SEO.Listings_title")}
-          description={t("SEO.Listings_description")}
-        />
         <div className="wrap">
           <div className="listings-wrapper">
             <div className="buttons-pc">
@@ -104,6 +97,7 @@ function Listings() {
                 hasAppliedFilters={hasAppliedFilters}
                 isIndexSearchActive={isIndexSearchActive}
               />
+
               <Filters
                 onIndexSearch={handleIndexSearch}
                 onClearIndexSearch={clearIndexSearch}
@@ -125,6 +119,7 @@ function Listings() {
                 totalResults={total}
                 hideSold={hideSold}
                 setHideSold={setHideSold}
+                rangesReady={rangesReady}
               />
             </div>
             <div className="listings">
@@ -137,6 +132,7 @@ function Listings() {
                   hasAppliedFilters={hasAppliedFilters}
                   isIndexSearchActive={isIndexSearchActive}
                 />
+
                 <Filters
                   onIndexSearch={handleIndexSearch}
                   onClearIndexSearch={clearIndexSearch}
@@ -158,6 +154,7 @@ function Listings() {
                   totalResults={total}
                   hideSold={hideSold}
                   setHideSold={setHideSold}
+                  rangesReady={rangesReady}
                 />
               </div>
 
@@ -191,6 +188,9 @@ function Listings() {
                         koupelny: listing.koupelny,
                         velikost: listing.velikost,
                         obrazekId: listing.obrazky[0]?.id ?? 0,
+                        obrazekUrl: listing.obrazky[0]
+                          ? getMediaUrl(listing.obrazky[0])
+                          : undefined,
                         alt:
                           listing.obrazky[0]?.obrazky_preklady[0]?.alt_text ??
                           "",

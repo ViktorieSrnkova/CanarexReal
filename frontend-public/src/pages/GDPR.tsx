@@ -1,4 +1,3 @@
-import SEO from "../components/SEO/Meta";
 import { useT } from "../i18n";
 import "../styles/pages/gdpr.css";
 
@@ -7,11 +6,6 @@ function GDPR() {
   return (
     <section>
       <div className="wrap">
-        <SEO
-          title={t("SEO.GDPR_title")}
-          description={t("SEO.GDPR_description")}
-        />
-
         <div className="description-wrapper gdpr">
           <h1>{t("GDPR.title")}</h1>
           <p className="has-margin">{t("GDPR.intro")}</p>

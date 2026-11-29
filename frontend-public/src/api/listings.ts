@@ -76,10 +76,10 @@ export const getListingByThumb = async (
 };
 
 export const getSimilarListings = async (
-  id: number | string,
+  index: number | string,
   langId: number,
 ): Promise<ListingThumbnail[]> => {
-  const { data } = await api.get(`/listings/${id}/similar`, {
+  const { data } = await api.get(`/listings/${index}/similar`, {
     headers: {
       "x-lang-id": langId,
     },

@@ -14,6 +14,7 @@ import { useT } from "../i18n";
 import { Link } from "react-router-dom";
 import Button from "../components/General/Button";
 import toast from "react-hot-toast";
+import { getMediaUrl } from "../utils/mediaUrls";
 
 function Favorites() {
   const { page, setPage } = useListings({
@@ -84,7 +85,7 @@ function Favorites() {
           <div className="listings favorites">
             {loading ? (
               <div className="hp-cards-wrapper">
-                {Array.from({ length: 9 }).map((_, i) => (
+                {Array.from({ length: limit }).map((_, i) => (
                   <CardSkeleton key={i} />
                 ))}
               </div>
@@ -110,12 +111,15 @@ function Favorites() {
                     typ:
                       listing.typy_nemovitosti?.typy_nemovitosti_preklady[0]
                         ?.nazev ?? "",
-                    status: listing.statusy.statusy_preklady[0].nazev ?? "",
+                    status: listing.statusy?.statusy_preklady[0].nazev ?? "",
                     cena_v_eur: listing.cena_v_eur,
                     loznice: listing.loznice,
                     koupelny: listing.koupelny,
                     velikost: listing.velikost,
                     obrazekId: listing.obrazky[0]?.id ?? 0,
+                    obrazekUrl: listing.obrazky[0]
+                      ? getMediaUrl(listing.obrazky[0])
+                      : undefined,
                     alt:
                       listing.obrazky[0]?.obrazky_preklady[0]?.alt_text ?? "",
                     status_id: listing.statusy_id,

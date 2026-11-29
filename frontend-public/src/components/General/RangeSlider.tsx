@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Slider from "rc-slider";
 import "rc-slider/assets/index.css";
 import "../../styles/general/rangeSlider.css";
@@ -24,34 +24,29 @@ function RangeSlider({
   onChange,
   showNumberInputs = false,
 }: Props) {
-  const [draft, setDraft] = useState<[string, string]>([
-    String(value[0]),
-    String(value[1]),
+  const [draft, setDraft] = useState<[string | null, string | null]>([
+    null,
+    null,
   ]);
 
-  // Synchronizace při změně hodnot zvenčí (slider, reset filtru atd.)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDraft([String(value[0]), String(value[1])]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value[0], value[1]]);
+  const inputValues = [
+    draft[0] ?? String(value[0]),
+    draft[1] ?? String(value[1]),
+  ];
 
   const updateDraft = (index: 0 | 1, newValue: string) => {
     setDraft((prev) => {
-      const next: [string, string] = [...prev];
+      const next: [string | null, string | null] = [...prev];
       next[index] = newValue;
       return next;
     });
   };
 
   const commitValue = (index: 0 | 1) => {
-    const raw = draft[index].trim();
+    const raw = inputValues[index].trim();
     const parsed = raw === "" ? value[index] : Number(raw);
-
-    if (!Number.isFinite(parsed)) {
-      setDraft([String(value[0]), String(value[1])]);
-      return;
-    }
+    setDraft([null, null]);
+    if (!Number.isFinite(parsed)) return;
 
     const clamped = Math.min(max, Math.max(min, parsed));
 
@@ -59,8 +54,6 @@ function RangeSlider({
       index === 0
         ? [Math.min(clamped, value[1]), value[1]]
         : [value[0], Math.max(clamped, value[0])];
-
-    setDraft([String(next[0]), String(next[1])]);
 
     if (next[0] !== value[0] || next[1] !== value[1]) {
       onChange(next);
@@ -81,11 +74,15 @@ function RangeSlider({
 
       <Slider
         range
+        disabled={min >= max}
         min={min}
         max={max}
         step={step}
         value={value}
-        onChange={(val) => onChange(val as [number, number])}
+        onChange={(val) => {
+          setDraft([null, null]);
+          onChange(val as [number, number]);
+        }}
         className="range-input"
         ariaLabelForHandle={[`${label} minimum`, `${label} maximum`]}
       />
@@ -98,7 +95,7 @@ function RangeSlider({
               min={min}
               max={max}
               step={step}
-              value={draft[0]}
+              value={inputValues[0]}
               onChange={(e) => updateDraft(0, e.target.value)}
               onBlur={() => commitValue(0)}
               onKeyDown={(e) => {
@@ -116,11 +113,14 @@ function RangeSlider({
               min={min}
               max={max}
               step={step}
-              value={draft[1]}
+              value={inputValues[1]}
               onChange={(e) => updateDraft(1, e.target.value)}
               onBlur={() => commitValue(1)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
               }}
             />
             <span>{valueLabel.trim()}</span>
