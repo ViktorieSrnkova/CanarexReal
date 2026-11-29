@@ -1,21 +1,32 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, RequestHandler } from "express";
 
-export interface PublicRequest extends Request {
-  userLangId?: number;
-}
+import { CZECH_LANG_ID, isLangId } from "../config/languages.js";
 
-export function detectLang(
-  req: PublicRequest,
-  res: Response,
-  next: NextFunction,
-) {
-  try {
-    const defaultLangId = 2;
-    const lang = Number(req.query.lang);
+export type PublicRequest = Request;
 
-    (req as PublicRequest).userLangId = lang || defaultLangId;
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: "Invalid language id" });
+export const detectLang: RequestHandler = (req, res, next) => {
+  const rawLang = req.query.lang;
+
+  if (rawLang === undefined) {
+    req.langId = req.langId ?? CZECH_LANG_ID;
+    return next();
   }
-}
+
+  if (typeof rawLang !== "string") {
+    return res.status(400).json({
+      message: "Invalid language id",
+    });
+  }
+
+  const langId = Number(rawLang);
+
+  if (!isLangId(langId)) {
+    return res.status(400).json({
+      message: "Invalid language id",
+    });
+  }
+
+  req.langId = langId;
+
+  next();
+};
