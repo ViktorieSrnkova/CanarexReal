@@ -128,14 +128,7 @@ export default function AppRoutes() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="reset-password"
-              element={
-                <ProtectedRoute>
-                  <ResetPassword />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="reset-password" element={<ResetPassword />} />
             <Route
               path="favorites"
               element={
