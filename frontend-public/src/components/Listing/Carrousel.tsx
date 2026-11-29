@@ -374,16 +374,14 @@ function Carrousel(props: Props) {
                 />
               )}
 
-              <div className="listing-pagination-dots">
+              <div className="pagination-dots">
                 {Array.from({ length: totalPositions }).map((_, i) => (
                   <button
                     type="button"
                     key={i}
-                    className={`listing-dot ${
-                      i === startIndex ? "active" : ""
-                    }`}
+                    className={`dot ${i === startIndex ? "active" : ""}`}
                     onClick={() => goToIndex(i)}
-                    aria-label={`Go to listing ${i + 1}`}
+                    aria-label={`Go to review ${i + 1}`}
                     aria-current={i === startIndex ? "true" : undefined}
                   />
                 ))}
