@@ -1,12 +1,12 @@
 import type { Prisma } from "@prisma/client";
-import prisma from "../../lib/db";
+import prisma from "../../lib/db.js";
 import {
   getLangCode,
   isLangId,
   SUPPORTED_LANG_IDS,
   type LangId,
 } from "../../config/languages.js";
-import { PAGE_ROUTES } from "../../config/pageRoutes";
+import { PAGE_ROUTES } from "../../config/pageRoutes.js";
 import { buildListingPath, buildNewsPath } from "../../utils/publicUrls.js";
 import type {
   ListingIndexableUrl,
@@ -14,7 +14,7 @@ import type {
   IndexableUrl,
   NewsIndexableUrl,
 } from "../../types/seo.js";
-import { listingWithLang } from "../../lib/prismaSelect";
+import { listingWithLang } from "../../lib/prismaSelect.js";
 
 export const PUBLISHED_LISTING_WHERE = {
   reprezentativni: true,
