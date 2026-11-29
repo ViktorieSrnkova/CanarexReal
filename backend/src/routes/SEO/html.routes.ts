@@ -20,7 +20,9 @@ const renderPage: RequestHandler = async (req, res) => {
       return res.status(400).send("Invalid page path");
     }
 
-    const { status, metadata } = await resolvePageMetadata(pathname);
+    const pagePath = pathname.split("?")[0] ?? "/";
+
+    const { status, metadata } = await resolvePageMetadata(pagePath);
 
     const html = await renderHtml(metadata);
 
