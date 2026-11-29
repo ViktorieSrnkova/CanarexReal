@@ -1,6 +1,10 @@
 import { Router } from "express";
 import prisma from "../lib/db.js";
 import { detectLang, type PublicRequest } from "../middleware/detectLang.js";
+import {
+  newsWithLangWhere,
+  publishedNewsWhere,
+} from "../services/SEO/publishedContent.service.js";
 
 const router = Router();
 router.use(detectLang);
@@ -93,10 +97,7 @@ router.get("/:id", async (req: PublicRequest, res) => {
     }
     const langId = req.langId ?? 2;
     const news = await prisma.aktuality.findFirst({
-      where: {
-        id,
-        viditelnost: true,
-      },
+      where: publishedNewsWhere(id, langId),
       select: {
         id: true,
         datum_vytvoreni: true,
@@ -149,15 +150,5 @@ router.get("/:id", async (req: PublicRequest, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 });
-
-function newsWithLangWhere(langId: number) {
-  return {
-    aktuality_preklady: {
-      some: {
-        jazyky_id: langId,
-      },
-    },
-  };
-}
 
 export default router;
