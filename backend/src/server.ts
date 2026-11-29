@@ -64,9 +64,9 @@ cron.schedule("0 * * * *", async () => {
   await cleanupTempImages();
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.listen(PORT, () => {
+app.listen(PORT, "127.0.0.1", () => {
   testSMTP();
   console.log(`Server running on ${PORT}`);
 });
