@@ -134,7 +134,7 @@ export const sendAdminNotificationEmail = async (data: ContactEmailData) => {
 };
 
 export const sendPasswordResetEmail = async (email: string, token: string) => {
-  const FRONTEND_URL = process.env.VITE_API_URL; //zmen zpet
+  const FRONTEND_URL = process.env.FRONTEND_URL;
   await transporter.sendMail({
     from: '"CanarexReal" <no-reply@canarexreal.com>',
     to: email,
