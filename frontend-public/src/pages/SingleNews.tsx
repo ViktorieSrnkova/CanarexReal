@@ -7,11 +7,17 @@ import type { NewsDetail } from "../types/rawApi";
 import "../styles/pages/single-news.css";
 import ContentRenderer from "../components/Editor/ContentRenderer";
 import { getMediaUrl } from "../utils/mediaUrls";
+import { parsePublicId } from "../utils/parsePublicId";
+import NewsNotFound from "./NewsNotFound";
+import RequestFailed from "./RequestFailed";
+import axios from "axios";
+
+type NewsError = "not-found" | "translation-not-found" | "request-failed";
 
 function SingleNews() {
   const [news, setNews] = useState<NewsDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<NewsError | null>(null);
 
   const { lang } = useLang();
   const langId = LANGUAGE_TO_ID[lang];
@@ -22,29 +28,39 @@ function SingleNews() {
 
     const load = async () => {
       setLoading(true);
-      setError(false);
+      setError(null);
       setNews(null);
 
-      if (!id) {
-        setError(true);
+      const parsedId = parsePublicId(id);
+
+      if (parsedId === null) {
+        setError("not-found");
         setLoading(false);
         return;
       }
 
       try {
-        const formatted = await getNewsDetail(id, langId);
+        const formatted = await getNewsDetail(String(parsedId), langId);
 
         if (!cancelled) {
           if (formatted) {
             setNews(formatted);
           } else {
-            setError(true);
+            setError("request-failed");
           }
         }
       } catch (err) {
-        if (!cancelled) {
-          console.error(err);
-          setError(true);
+        if (cancelled) return;
+
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
+          setError(
+            err.response.data?.code === "NEWS_TRANSLATION_NOT_FOUND"
+              ? "translation-not-found"
+              : "not-found",
+          );
+        } else {
+          console.error("News detail error:", err);
+          setError("request-failed");
         }
       } finally {
         if (!cancelled) {
@@ -53,24 +69,32 @@ function SingleNews() {
       }
     };
 
-    load();
+    void load();
 
     return () => {
       cancelled = true;
     };
   }, [id, langId]);
 
+  if (error === "not-found") {
+    return <NewsNotFound />;
+  }
+
+  if (error === "translation-not-found") {
+    return <NewsNotFound missingTranslation />;
+  }
+
+  if (error === "request-failed") {
+    return <RequestFailed />;
+  }
+
   return (
     <section>
       <div className="information wrap">
         <div className="single-news">
-          {loading ? (
+          {loading || !news ? (
             <div className="wrap centerer">
               <span className="spinner" />
-            </div>
-          ) : error || !news ? (
-            <div className="wrap">
-              <h1>Nepodařilo se načíst novinku</h1>
             </div>
           ) : (
             <>

@@ -270,10 +270,6 @@ export const cs = {
     title: "Nabídka nemovitostí",
   },
   listing: {
-    notAvailableTitle: "Nedostupné v tomto jazyce",
-    notAvailableText:
-      "Tento inzerát bohužel není k dispozici ve vybraném jazyce. Můžete si prohlédnout podobné nemovitosti níže nebo přejít na seznam inzerátů.",
-    backToListings: "Zpět na inzeráty",
     description: "Popis nemovitosti",
     detail: "Hlavní charakteristiky nemovitosti",
     location: "Lokace nemovitosti",
@@ -698,7 +694,35 @@ export const cs = {
       "Zkontrolujte prosím zadanou adresu, případně se pomocí tlačítka níže vraťte na domovskou stránku.",
     button: "Zpět na domovskou stránku",
   },
+  err404Listing: {
+    title: "404 – Inzerát nenalezen",
+    subtext: "Tento inzerát neexistuje nebo byl odstraněn.",
+    description:
+      "Zkontrolujte prosím zadanou adresu, případně se pomocí tlačítka níže vraťte na seznam nemovitostí.",
+    button: "Zpět na seznam nemovitostí",
+  },
+  err404Lang: {
+    title: "Nedostupné v tomto jazyce",
+    subtext: "Tento inzerát bohužel není k dispozici ve vybraném jazyce. ",
+    description:
+      "Níže si můžete si prohlédnout několik podobných nemovitostí níže nebo přejít na seznam nemovitostí.",
+    button: "Zpět na seznam nemovitostí",
+  },
+  err404News: {
+    subtext: "Aktualita nebyla nalezena",
+    description: "Tato aktualita neexistuje nebo již není dostupná.",
+    translationTitle: "Aktualita není dostupná v tomto jazyce",
+    translationDescription:
+      "Tato aktualita zatím nemá překlad do vámi zvoleného jazyka.",
+    button: "Zpět na aktuality",
+  },
 
+  requestFailed: {
+    title: "Něco se nepodařilo",
+    subtext: "Obsah se nepodařilo načíst",
+    description: "Zkuste stránku načíst znovu nebo se vraťte později.",
+    button: "Zkusit znovu",
+  },
   map: {
     gesture: {
       touch: "Pro pohyb v mapě použijte dva prsty",

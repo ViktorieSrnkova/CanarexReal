@@ -3,9 +3,12 @@ import prisma from "../lib/db.js";
 import { detectLang, type PublicRequest } from "../middleware/detectLang.js";
 import {
   newsWithLangWhere,
+  PUBLISHED_NEWS_WHERE,
   publishedNewsWhere,
 } from "../services/SEO/publishedContent.service.js";
 import { getPublicMediaUrl } from "../utils/mediaUrls.js";
+import { parsePublicId } from "../utils/parsePublicId.js";
+import { CZECH_LANG_ID } from "../constants.js";
 
 const router = Router();
 router.use(detectLang);
@@ -96,11 +99,17 @@ router.get("/", async (req: PublicRequest, res) => {
 
 router.get("/:id", async (req: PublicRequest, res) => {
   try {
-    const id = Number(req.params.id);
-    if (isNaN(id)) {
-      return res.status(400).json({ message: "Invalid ID" });
+    const id = parsePublicId(req.params.id);
+
+    if (id === null) {
+      return res.status(404).json({
+        code: "NEWS_NOT_FOUND",
+        message: "News not found",
+      });
     }
-    const langId = req.langId ?? 2;
+
+    const langId = req.langId ?? CZECH_LANG_ID;
+
     const news = await prisma.aktuality.findFirst({
       where: publishedNewsWhere(id, langId),
       select: {
@@ -134,7 +143,27 @@ router.get("/:id", async (req: PublicRequest, res) => {
     });
 
     if (!news) {
-      return res.status(404).json({ message: "News not found" });
+      const existingNews = await prisma.aktuality.findFirst({
+        where: {
+          id,
+          ...PUBLISHED_NEWS_WHERE,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (existingNews) {
+        return res.status(404).json({
+          code: "NEWS_TRANSLATION_NOT_FOUND",
+          message: "News is not available in this language",
+        });
+      }
+
+      return res.status(404).json({
+        code: "NEWS_NOT_FOUND",
+        message: "News not found",
+      });
     }
     const img = news.obrazky[0];
     const formatted = {

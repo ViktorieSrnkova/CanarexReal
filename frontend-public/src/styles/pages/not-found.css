@@ -4,7 +4,7 @@
   align-items: center;
   text-align: center;
   justify-content: center;
-  height: 100vh;
+  margin-top: 5rem;
   max-width: var(--max-width);
 }
 .no-underline {
@@ -16,4 +16,10 @@
   text-align: center;
   margin-bottom: 4rem;
   font-size: 54px;
+}
+.not-found .crsl-wrapper {
+  margin-top: 5rem;
+}
+.not-found .crsl-first-row h2 {
+  margin-bottom: 0;
 }

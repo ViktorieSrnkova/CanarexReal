@@ -21,8 +21,8 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
-function serializeMetadata(metadata: PageMetadata): string {
-  return JSON.stringify(metadata)
+function serializeJson(value: unknown): string {
+  return JSON.stringify(value)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026");
@@ -111,9 +111,15 @@ function buildHead(metadata: PageMetadata): string {
       ),
     );
   }
+  if (!metadata.noindex && metadata.jsonLd) {
+    tags.push(
+      `<script id="page-json-ld" type="application/ld+json" data-rh="true">${serializeJson(metadata.jsonLd)}</script>`,
+    );
+  }
   tags.push(
-    `<script id="initial-page-metadata" type="application/json">${serializeMetadata(metadata)}</script>`,
+    `<script id="initial-page-metadata" type="application/json">${serializeJson(metadata)}</script>`,
   );
+
   return tags.join("\n    ");
 }
 

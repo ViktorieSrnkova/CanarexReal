@@ -715,7 +715,35 @@ export const sk = {
       "Skontrolujte, prosím, zadanú adresu, prípadne sa pomocou tlačidla nižšie vráťte na domovskú stránku.",
     button: "Späť na domovskú stránku",
   },
+  err404Listing: {
+    title: "404 – Inzerát nenájdený",
+    subtext: "Tento inzerát neexistuje alebo bol odstránený.",
+    description:
+      "Skontrolujte, prosím, zadanú adresu alebo sa pomocou tlačidla nižšie vráťte na zoznam nehnuteľností.",
+    button: "Späť na zoznam nehnuteľností",
+  },
+  err404Lang: {
+    title: "Nedostupné v tomto jazyku",
+    subtext: "Tento inzerát, žiaľ, nie je dostupný vo vybranom jazyku. ",
+    description:
+      "Nižšie si môžete pozrieť niekoľko podobných nehnuteľností alebo prejsť na zoznam nehnuteľností.",
+    button: "Späť na zoznam nehnuteľností",
+  },
+  err404News: {
+    subtext: "Aktualita nebola nájdená",
+    description: "Táto aktualita neexistuje alebo už nie je dostupná.",
+    translationTitle: "Aktualita nie je dostupná v tomto jazyku",
+    translationDescription:
+      "Táto aktualita zatiaľ nemá preklad do vami zvoleného jazyka.",
+    button: "Späť na aktuality",
+  },
 
+  requestFailed: {
+    title: "Niečo sa nepodarilo",
+    subtext: "Obsah sa nepodarilo načítať",
+    description: "Skúste stránku načítať znova alebo sa vráťte neskôr.",
+    button: "Skúsiť znova",
+  },
   map: {
     gesture: {
       touch: "Na pohyb po mape použite dva prsty",

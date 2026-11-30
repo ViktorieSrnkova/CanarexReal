@@ -9,6 +9,7 @@ import { useLang } from "../hooks/i18n/useLang";
 import { LANGUAGE_TO_ID } from "../types/general";
 import type { ListingThumbnail } from "../types/rawApi";
 import { useAuth } from "../Auth/authStore";
+import "../styles/pages/not-found.css";
 
 export function ListingUnavailable() {
   const t = useT();
@@ -19,34 +20,50 @@ export function ListingUnavailable() {
   const langId = LANGUAGE_TO_ID[lang];
   const [similar, setSimilar] = useState<ListingThumbnail[]>([]);
   const [loadingSimilar, setLoadingSimilar] = useState(false);
+
   useEffect(() => {
     if (!index) return;
 
+    let cancelled = false;
+
     const loadSimilar = async () => {
+      setSimilar([]);
       setLoadingSimilar(true);
+
       try {
         const data = await getSimilarListings(index, langId);
-        setSimilar(data);
+
+        if (!cancelled) {
+          setSimilar(data);
+        }
       } catch (err) {
-        console.error(err);
+        if (!cancelled) {
+          console.error(err);
+        }
       } finally {
-        setLoadingSimilar(false);
+        if (!cancelled) {
+          setLoadingSimilar(false);
+        }
       }
     };
 
-    loadSimilar();
+    void loadSimilar();
+
+    return () => {
+      cancelled = true;
+    };
   }, [index, langId, user]);
   return (
     <>
       <section>
         <div className="wrap">
-          <div className="unavailable">
-            <h1>{t("listing.notAvailableTitle")}</h1>
-
-            <p>{t("listing.notAvailableText")}</p>
+          <div className="not-found">
+            <h1>{t("err404Lang.title")}</h1>
+            <h2>{t("err404Lang.subtext")}</h2>
+            <p>{t("err404Lang.description")}</p>
 
             <Button onClick={() => navigate(`/${lang}/listings`)}>
-              {t("listing.backToListings")}
+              {t("err404Lang.button")}
             </Button>
             <Carrousel
               similar={similar}

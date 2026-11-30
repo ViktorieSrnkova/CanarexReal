@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import PublicLayout from "./layouts/PublicLayout";
 import PageSEO from "./components/SEO/PageSEO";
 import HomePage from "./pages/HomePage";
@@ -27,6 +27,18 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Sponsors = lazy(() => import("./pages/Sponsors"));
 import { getDailyCache, setDailyCache } from "./utils/dailyCache";
 import Page404 from "./pages/404";
+
+function ListingDetailRoute() {
+  const { lang, index } = useParams();
+
+  return <SingleListing key={`${lang}:${index}`} />;
+}
+
+function NewsDetailRoute() {
+  const { lang, id } = useParams();
+
+  return <SingleNews key={`${lang}:${id}`} />;
+}
 
 export default function AppRoutes() {
   const [rates, setRates] = useState<FxRates | null>(() =>
@@ -149,11 +161,12 @@ export default function AppRoutes() {
               path="listings/:index"
               element={
                 <FxContext.Provider value={rates}>
-                  <SingleListing />
+                  <ListingDetailRoute />
                 </FxContext.Provider>
               }
             />
-            <Route path="news/:id" element={<SingleNews />} />
+
+            <Route path="news/:id" element={<NewsDetailRoute />} />
             <Route path="*" element={<Page404 />} />
           </Route>
           <Route path="*" element={<Page404 />} />

@@ -69,6 +69,8 @@ type listingDetailSelect = {
   datum_vytvoreni: string;
   statusy_id: number;
   is_favorite: boolean;
+  typy_nemovitosti_id: number;
+  datum_zmeny: string;
   inzeraty_preklady: {
     titulek: string;
     popis: string;
@@ -76,12 +78,16 @@ type listingDetailSelect = {
   }[];
 
   adresy: {
+    ulice: string | null;
+    cislo_popisne: string | null;
     lokace: string;
     mesto: string;
     lat: number;
     lng: number;
     cela_adresa: string;
+    smerovaci_cislo: string | null;
     staty: {
+      kod: string;
       stat_preklady: {
         nazev: string;
       }[];

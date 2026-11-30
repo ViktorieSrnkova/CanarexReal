@@ -57,32 +57,68 @@ export function newsWithLangWhere(langId: LangId): Prisma.aktualityWhereInput {
 }
 
 export async function getPublishedListing(index: number, langId: LangId) {
-  if (!Number.isSafeInteger(index) || index <= 0) {
+  if (!Number.isSafeInteger(index) || index <= 0 || index > 2147483647) {
     return null;
   }
 
   return prisma.inzeraty.findFirst({
     where: publishedListingWhere(index, langId),
+
     select: {
       id: true,
       index: true,
+
       cena_v_eur: true,
+      loznice: true,
+      koupelny: true,
+      velikost: true,
+
+      statusy_id: true,
+      typy_nemovitosti_id: true,
+
+      datum_vytvoreni: true,
       datum_zmeny: true,
 
       inzeraty_preklady: {
         where: {
           jazyky_id: langId,
         },
+        take: 1,
         select: {
           titulek: true,
           popis: true,
         },
       },
 
+      typy_nemovitosti: {
+        select: {
+          typy_nemovitosti_preklady: {
+            where: {
+              jazyky_id: langId,
+            },
+            take: 1,
+            select: {
+              nazev: true,
+            },
+          },
+        },
+      },
+
       adresy: {
         select: {
+          ulice: true,
+          cislo_popisne: true,
           lokace: true,
           mesto: true,
+          smerovaci_cislo: true,
+          lat: true,
+          lng: true,
+
+          staty: {
+            select: {
+              kod: true,
+            },
+          },
         },
       },
 
@@ -92,10 +128,13 @@ export async function getPublishedListing(index: number, langId: LangId) {
             startsWith: "image/",
           },
         },
+
         orderBy: {
           poradi: "asc",
         },
-        take: 1,
+
+        take: 5,
+
         select: {
           id: true,
           mime_typ: true,

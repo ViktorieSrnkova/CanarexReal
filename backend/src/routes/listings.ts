@@ -15,6 +15,7 @@ import {
 } from "../services/SEO/publishedContent.service.js";
 import { isLangId } from "../config/languages.js";
 import { mapListingMedia } from "../utils/mediaUrls.js";
+import { parsePublicId } from "../utils/parsePublicId.js";
 
 const router = Router();
 router.use(detectLang);
@@ -287,40 +288,36 @@ router.get("/map", async (req, res) => {
 
 router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
   try {
-    const parseNumber = (v: unknown) =>
-      typeof v === "string" && v !== "" ? Number(v) : undefined;
+    const hasId = req.query.id !== undefined;
+    const hasIndex = req.query.index !== undefined;
 
-    const id = parseNumber(req.query.id);
-    const index = parseNumber(req.query.index);
+    const id = parsePublicId(req.query.id);
+    const index = parsePublicId(req.query.index);
+
     const userId = req.user?.userId ?? undefined;
     const langId = req.langId ?? CZECH_LANG_ID;
 
-    if ((id && index) || (!id && !index)) {
+    if (
+      hasId === hasIndex ||
+      (hasId && id === null) ||
+      (hasIndex && index === null)
+    ) {
       return res.status(400).json({
         code: "INVALID_QUERY",
       });
     }
 
-    const where =
-      id !== undefined
-        ? {
-            id,
-            ...PUBLISHED_LISTING_WHERE,
-            inzeraty_preklady: {
-              some: {
-                jazyky_id: langId,
-              },
-            },
-          }
-        : {
-            index: index!,
-            ...PUBLISHED_LISTING_WHERE,
-            inzeraty_preklady: {
-              some: {
-                jazyky_id: langId,
-              },
-            },
-          };
+    const where = {
+      ...PUBLISHED_LISTING_WHERE,
+
+      ...(id !== null ? { id } : { index: index! }),
+
+      inzeraty_preklady: {
+        some: {
+          jazyky_id: langId,
+        },
+      },
+    };
 
     const thumb = await prisma.inzeraty.findFirst({
       where,
@@ -346,16 +343,22 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
     });
   } catch (err) {
     console.error("Listing thumb error:", err);
-    res.status(500).json({ message: "Internal server error" });
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
   }
 });
 
 router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
   try {
-    const index = Number(req.params.index);
+    const index = parsePublicId(req.params.index);
 
-    if (!Number.isInteger(index) || index <= 0) {
-      return res.status(400).json({ message: "Invalid index" });
+    if (index === null) {
+      return res.status(404).json({
+        code: "LISTING_NOT_FOUND",
+        message: "Listing not found",
+      });
     }
     const langId = req.langId ?? CZECH_LANG_ID;
     const userId = req.user?.userId ?? undefined;
@@ -364,10 +367,30 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
       where: publishedListingWhere(index, langId),
       select: listingDetailSelect(langId, userId),
     });
-
     if (!listing) {
-      return res.status(404).json({ message: "Listing not found" });
+      const existingListing = await prisma.inzeraty.findFirst({
+        where: {
+          index,
+          ...PUBLISHED_LISTING_WHERE,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (existingListing) {
+        return res.status(404).json({
+          code: "LISTING_TRANSLATION_NOT_FOUND",
+          message: "Listing is not available in this language",
+        });
+      }
+
+      return res.status(404).json({
+        code: "LISTING_NOT_FOUND",
+        message: "Listing not found",
+      });
     }
+
     const listingId = listing.id;
     const listingPictograms = await prisma.inzeraty_piktogramy.findMany({
       where: { inzeraty_id: listingId },
@@ -432,19 +455,12 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
 
 router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
   try {
-    const rawIndex = req.params.index;
+    const index = parsePublicId(req.params.index);
 
-    if (typeof rawIndex !== "string" || !/^[1-9]\d*$/.test(rawIndex)) {
-      return res.status(400).json({
-        message: "Invalid listing index",
-      });
-    }
-
-    const index = Number(rawIndex);
-
-    if (!Number.isSafeInteger(index) || index > 2147483647) {
-      return res.status(400).json({
-        message: "Invalid listing index",
+    if (index === null) {
+      return res.status(404).json({
+        code: "LISTING_NOT_FOUND",
+        message: "Listing not found",
       });
     }
 

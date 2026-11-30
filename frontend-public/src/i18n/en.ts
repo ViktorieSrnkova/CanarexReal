@@ -717,7 +717,36 @@ export const en = {
       "Please check the address you entered or use the button below to return to the homepage.",
     button: "Back to Homepage",
   },
+  err404Listing: {
+    title: "404 – Listing not found",
+    subtext: "This listing does not exist or has been removed.",
+    description:
+      "Please check the URL you entered or use the button below to return to the property listings.",
+    button: "Back to property listings",
+  },
+  err404Lang: {
+    title: "Not available in this language",
+    subtext:
+      "Unfortunately, this listing is not available in the selected language. ",
+    description:
+      "You can browse some similar properties below or return to the property listings.",
+    button: "Back to property listings",
+  },
+  err404News: {
+    subtext: "News article not found",
+    description: "This news article does not exist or is no longer available.",
+    translationTitle: "News article unavailable in this language",
+    translationDescription:
+      "This news article has not yet been translated into your selected language.",
+    button: "Back to news",
+  },
 
+  requestFailed: {
+    title: "Something went wrong",
+    subtext: "Unable to load content",
+    description: "Please reload the page or try again later.",
+    button: "Try again",
+  },
   map: {
     gesture: {
       touch: "Use two fingers to move the map",

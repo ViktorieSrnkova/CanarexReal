@@ -4,25 +4,10 @@ import "../styles/pages/contact.css";
 import Socials from "../components/Contact/Socials";
 import Medalions from "../components/Contact/Medalions";
 import FormSection from "../components/Forms/FormSection";
-import JsonLd from "../components/SEO/JsonLd";
-import { formatPhoneNumber } from "../utils/formatting";
-import { useT } from "../i18n";
 
 function Contact() {
-  const t = useT();
   return (
     <>
-      <JsonLd
-        schema={{
-          "@context": "https://schema.org",
-          "@type": "RealEstateAgent",
-          name: "CanarexReal",
-          contactPoint: {
-            "@type": "ContactPoint",
-            telephone: formatPhoneNumber(t("contact.phoneCZ1")),
-          },
-        }}
-      />
       <FormSection />
       <div className="contact-map pc">
         <Suspense
