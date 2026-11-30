@@ -20,9 +20,22 @@ export interface PageMetadata {
   ogImage?: string;
   ogImageAlt?: string;
   preloadImage?: string;
+  jsonLd?: JsonLdObject;
 }
 
 export interface ResolvedPageMetadata {
   status: 200 | 404;
   metadata: PageMetadata;
 }
+
+export type JsonLdValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonLdValue[]
+  | { [key: string]: JsonLdValue };
+
+export type JsonLdObject = {
+  [key: string]: JsonLdValue;
+};

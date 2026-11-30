@@ -14,6 +14,15 @@ import {
   buildNewsPath,
   buildAbsoluteUrl,
 } from "../../utils/publicUrls.js";
+import {
+  buildJsonLd,
+  getOrganizationSchema,
+  getWebsiteSchema,
+  getWebPageSchema,
+  getArticleSchema,
+  getBreadcrumbSchema,
+  getRealEstateListingSchema,
+} from "./jsonLd.service.js";
 
 import { getContentText } from "../../utils/getContentText.js";
 
@@ -36,7 +45,23 @@ const SEO_TEXTS = {
     news: "Zaujímavosť",
   },
 } as const;
-
+const BREADCRUMB_TEXTS = {
+  cs: {
+    home: "Úvod",
+    listings: "Nabídka nemovitostí",
+    news: "Zajímavosti",
+  },
+  en: {
+    home: "Home",
+    listings: "Properties",
+    news: "News",
+  },
+  sk: {
+    home: "Úvod",
+    listings: "Ponuka nehnuteľností",
+    news: "Zaujímavosti",
+  },
+} as const;
 function buildTitle(title: string): string {
   return `${title} | ${SEO_CONFIG.siteName}`;
 }
@@ -90,6 +115,7 @@ export async function getListingMetadata(
 
   const title =
     translation.titulek.trim() || `${SEO_TEXTS[lang].listing} ${index}`;
+
   const image = listing.obrazky[0];
 
   const ogImage =
@@ -97,13 +123,47 @@ export async function getListingMetadata(
       ? getPublicMediaUrl(image)
       : undefined;
 
+  const canonical = buildAbsoluteUrl(buildListingPath(index, langId));
+
+  const description = buildDescription(translation.popis, title);
+
+  const jsonLd = buildJsonLd(
+    getOrganizationSchema(),
+
+    getWebsiteSchema(),
+
+    getRealEstateListingSchema({
+      listing,
+      url: canonical,
+      lang,
+      title,
+      description: getContentText(translation.popis) || title,
+    }),
+
+    getBreadcrumbSchema([
+      {
+        name: BREADCRUMB_TEXTS[lang].home,
+        url: buildAbsoluteUrl(`/${lang}`),
+      },
+      {
+        name: BREADCRUMB_TEXTS[lang].listings,
+        url: buildAbsoluteUrl(`/${lang}/listings`),
+      },
+      {
+        name: title,
+        url: canonical,
+      },
+    ]),
+  );
+
   return {
     lang,
+
     title: buildTitle(title),
 
-    description: buildDescription(translation.popis, title),
+    description,
 
-    canonical: buildAbsoluteUrl(buildListingPath(index, langId)),
+    canonical,
 
     alternates: availableLanguages.map((id) => ({
       lang: getLangCode(id),
@@ -112,7 +172,14 @@ export async function getListingMetadata(
 
     ogType: "website",
 
-    ...(ogImage ? { ogImage, ogImageAlt: title } : {}),
+    jsonLd,
+
+    ...(ogImage
+      ? {
+          ogImage,
+          ogImageAlt: title,
+        }
+      : {}),
   };
 }
 
@@ -139,14 +206,43 @@ export async function getNewsMetadata(
     image && image.mime_typ?.startsWith("image/")
       ? getPublicMediaUrl(image)
       : undefined;
+  const canonical = buildAbsoluteUrl(buildNewsPath(id, langId));
 
+  const description = buildDescription(translation.text, title);
+
+  const jsonLd = buildJsonLd(
+    getOrganizationSchema(),
+    getWebsiteSchema(),
+
+    getArticleSchema({
+      url: canonical,
+      lang,
+      title,
+      description: getContentText(translation.text) || title,
+      datePublished: news.datum_vytvoreni.toISOString(),
+      ...(ogImage ? { image: ogImage } : {}),
+    }),
+
+    getBreadcrumbSchema([
+      {
+        name: BREADCRUMB_TEXTS[lang].home,
+        url: buildAbsoluteUrl(`/${lang}`),
+      },
+      {
+        name: BREADCRUMB_TEXTS[lang].news,
+        url: buildAbsoluteUrl(`/${lang}/news`),
+      },
+      {
+        name: title,
+        url: canonical,
+      },
+    ]),
+  );
   return {
     lang,
     title: buildTitle(title),
-
-    description: buildDescription(translation.text, title),
-
-    canonical: buildAbsoluteUrl(buildNewsPath(id, langId)),
+    description,
+    canonical,
 
     alternates: availableLanguages.map((idLang) => ({
       lang: getLangCode(idLang),
@@ -154,6 +250,8 @@ export async function getNewsMetadata(
     })),
 
     ogType: "article",
+
+    jsonLd,
 
     ...(ogImage ? { ogImage, ogImageAlt: title } : {}),
   };
@@ -182,13 +280,26 @@ export function getFixedPageMetadata(
       noindex: true,
     };
   }
+  const canonical = buildAbsoluteUrl(`/${lang}${page.path}`);
 
+  const pageType =
+    page.path === "/contact"
+      ? "ContactPage"
+      : page.path === "/listings" || page.path === "/news"
+        ? "CollectionPage"
+        : "WebPage";
+
+  const jsonLd = buildJsonLd(
+    getOrganizationSchema(),
+    getWebsiteSchema(),
+    getWebPageSchema(canonical, lang, text.title, text.description, pageType),
+  );
   return {
     lang,
     title: text.title,
     description: text.description,
 
-    canonical: buildAbsoluteUrl(`/${lang}${page.path}`),
+    canonical,
 
     alternates: page.languages.map((availableLang) => ({
       lang: availableLang,
@@ -198,6 +309,8 @@ export function getFixedPageMetadata(
     ogType: "website",
     ogImage: buildAbsoluteUrl("/pages/hero4.webp"),
     ogImageAlt: "CanarexReal",
+
+    jsonLd,
 
     ...(page.preloadImage ? { preloadImage: page.preloadImage } : {}),
   };

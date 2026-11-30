@@ -96,6 +96,14 @@ export default function PageSEO() {
           content={metadata.ogImage ? "summary_large_image" : "summary"}
         />
       )}
+      {!metadata.noindex && metadata.jsonLd && (
+        <script id="page-json-ld" type="application/ld+json">
+          {JSON.stringify(metadata.jsonLd)
+            .replace(/</g, "\\u003c")
+            .replace(/>/g, "\\u003e")
+            .replace(/&/g, "\\u0026")}
+        </script>
+      )}
     </Helmet>
   );
 }

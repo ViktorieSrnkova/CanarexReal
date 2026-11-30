@@ -14,7 +14,6 @@ import type { ListingDetailResponse, ListingThumbnail } from "../types/rawApi";
 import { getListingDetail, getSimilarListings } from "../api/listings";
 import { useLang } from "../hooks/i18n/useLang";
 import { LANGUAGE_TO_ID } from "../types/general";
-import type { AxiosError } from "axios";
 import { ListingUnavailable } from "./ListingUnavailable";
 import Carrousel from "../components/Listing/Carrousel";
 import Pictograms from "../components/Listing/Pictograms";
@@ -29,7 +28,6 @@ import Tooltip from "../components/General/Tooltip";
 import ListingGallery from "../components/Listing/Gallery";
 const Map = lazy(() => import("../components/General/Map"));
 import { ExpandableDescription } from "../components/Listing/ExpandableDescription";
-import StructuredData from "../components/SEO/StructuredData";
 import GallerySkeleton from "../components/Listing/GallerySkeleton";
 import Favorite from "../components/General/Favorite";
 import { useListings } from "../hooks/useListings";
@@ -37,9 +35,12 @@ import { useAuth } from "../Auth/authStore";
 import toast from "react-hot-toast";
 import Reviews from "../components/Reviews/Reviews";
 import useImagePreloader from "../hooks/useImagePreloader";
-import { getContentText } from "../utils/getContextText";
 import ContentRenderer from "../components/Editor/ContentRenderer";
 import { getMediaUrl } from "../utils/mediaUrls";
+import axios from "axios";
+import ListingNotFound from "./ListingNotFound";
+import { parsePublicId } from "../utils/parsePublicId";
+import RequestFailed from "./RequestFailed";
 
 function SingleListing() {
   const t = useT();
@@ -49,7 +50,6 @@ function SingleListing() {
   const { lang } = useLang();
   const langId = LANGUAGE_TO_ID[lang];
   const [detail, setDetail] = useState<ListingDetailResponse | null>(null);
-  const [notAvailable, setNotAvailable] = useState(false);
   const [similar, setSimilar] = useState<ListingThumbnail[]>([]);
   const [loadingSimilar, setLoadingSimilar] = useState(false);
   const [hoveredIcon, setHoveredIcon] = useState<"like" | "copy" | null>(null);
@@ -57,31 +57,53 @@ function SingleListing() {
   const [isFavorite, setIsFavorite] = useState(false);
   const { toggleFavoriteApi } = useListings({ paginated: false });
   const { user } = useAuth();
+  type ListingError = "not-found" | "translation-not-found" | "request-failed";
+
+  const [listingError, setListingError] = useState<ListingError | null>(null);
 
   useEffect(() => {
-    if (!index) return;
+    let cancelled = false;
 
     const load = async () => {
+      setDetail(null);
+      setListingError(null);
+
+      const parsedIndex = parsePublicId(index);
+
+      if (parsedIndex === null) {
+        setListingError("not-found");
+        return;
+      }
+
       try {
-        console.log(index);
-        const detail = await getListingDetail(Number(index), langId);
-        setDetail(detail);
-        console.log(index);
-        setNotAvailable(false);
-      } catch (err) {
-        const error = err as AxiosError;
+        const data = await getListingDetail(parsedIndex, langId);
 
-        if (error.response?.status === 404) {
-          setDetail(null);
-          setNotAvailable(true);
-          return;
+        if (!cancelled) {
+          setDetail(data);
         }
+      } catch (err) {
+        if (cancelled) return;
 
-        console.error(error);
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
+          const code = err.response.data?.code;
+
+          setListingError(
+            code === "LISTING_TRANSLATION_NOT_FOUND"
+              ? "translation-not-found"
+              : "not-found",
+          );
+        } else {
+          console.error("Listing detail error:", err);
+          setListingError("request-failed");
+        }
       }
     };
 
-    load();
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [langId, user, index]);
   useLayoutEffect(() => {
     if (location.hash !== "#map-scroll" || !detail) return;
@@ -94,6 +116,7 @@ function SingleListing() {
       block: "start",
     });
   }, [location.hash, detail]);
+
   useEffect(() => {
     if (!detail) return;
 
@@ -130,21 +153,40 @@ function SingleListing() {
   }, [detail, rates, langId]);
 
   useEffect(() => {
-    if (!detail?.index) return;
+    let cancelled = false;
 
     const loadSimilar = async () => {
+      setSimilar([]);
+
+      if (!detail?.index) {
+        setLoadingSimilar(false);
+        return;
+      }
+
       setLoadingSimilar(true);
+
       try {
         const data = await getSimilarListings(detail.index, langId);
-        setSimilar(data);
+
+        if (!cancelled) {
+          setSimilar(data);
+        }
       } catch (err) {
-        console.error(err);
+        if (!cancelled) {
+          console.error(err);
+        }
       } finally {
-        setLoadingSimilar(false);
+        if (!cancelled) {
+          setLoadingSimilar(false);
+        }
       }
     };
 
-    loadSimilar();
+    void loadSimilar();
+
+    return () => {
+      cancelled = true;
+    };
   }, [detail?.index, langId, user]);
 
   const imageUrls = useMemo(() => {
@@ -156,8 +198,16 @@ function SingleListing() {
 
   useImagePreloader(imageUrls);
 
-  if (notAvailable) {
+  if (listingError === "not-found") {
+    return <ListingNotFound />;
+  }
+
+  if (listingError === "translation-not-found") {
     return <ListingUnavailable />;
+  }
+
+  if (listingError === "request-failed") {
+    return <RequestFailed />;
   }
 
   if (!detail) {
@@ -282,17 +332,8 @@ function SingleListing() {
   const detContent = detail?.inzeraty_preklady?.[0]?.detaily;
   const content = detail?.inzeraty_preklady?.[0]?.popis;
 
-  const mainImage = detail.obrazky.find((img) =>
-    img.mime_typ?.startsWith("image/"),
-  );
   return (
     <>
-      <StructuredData
-        name={detail.inzeraty_preklady[0]?.titulek}
-        description={getContentText(content)}
-        price={detail.cena_v_eur}
-        {...(mainImage ? { image: getMediaUrl(mainImage) } : {})}
-      />
       <section className="hero-listing">
         <div className="wrap">
           <div className="listing-hero">
@@ -443,11 +484,11 @@ function SingleListing() {
               <h3>{t("listing.location")}</h3>
               <div className="city">
                 <strong>{t("listing.city")}</strong>{" "}
-                <p>{detail?.adresy.lokace}</p>
+                <p>{detail?.adresy?.lokace}</p>
               </div>
               <div className="address">
                 <img src="/utils/map-pin.svg" alt="map pin" />
-                <p>{formatLocation(detail?.adresy.cela_adresa, lang)}</p>
+                <p>{formatLocation(detail?.adresy?.cela_adresa, lang)}</p>
               </div>
               <Suspense
                 fallback={

@@ -8,20 +8,7 @@ import {
 } from "./metadata.service.js";
 
 import type { ResolvedPageMetadata } from "../../types/seo.js";
-
-function parsePublicId(value: string): number | null {
-  if (!/^[1-9]\d*$/.test(value)) {
-    return null;
-  }
-
-  const id = Number(value);
-
-  if (!Number.isSafeInteger(id) || id > 2147483647) {
-    return null;
-  }
-
-  return id;
-}
+import { parsePublicId } from "../../utils/parsePublicId.js";
 
 function notFound(lang: Lang): ResolvedPageMetadata {
   return {

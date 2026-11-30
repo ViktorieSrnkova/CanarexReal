@@ -71,6 +71,8 @@ export function listingDetailSelect(langId: number = 2, userId?: number) {
     reprezentativni: true,
     datum_vytvoreni: true,
     statusy_id: true,
+    typy_nemovitosti_id: true,
+    datum_zmeny: true,
 
     uzivatelske_oblibene: userId
       ? {
@@ -90,13 +92,17 @@ export function listingDetailSelect(langId: number = 2, userId?: number) {
 
     adresy: {
       select: {
+        ulice: true,
+        cislo_popisne: true,
         lokace: true,
         mesto: true,
+        smerovaci_cislo: true,
         lat: true,
         lng: true,
         cela_adresa: true,
         staty: {
           select: {
+            kod: true,
             stat_preklady: {
               where: { jazyky_id: langId },
               select: {
