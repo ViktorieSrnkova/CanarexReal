@@ -27,6 +27,7 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Sponsors = lazy(() => import("./pages/Sponsors"));
 import { getDailyCache, setDailyCache } from "./utils/dailyCache";
 import Page404 from "./pages/404";
+import LegacyListingNotFound from "./components/Errors/LegacyListingNotFound";
 
 function ListingDetailRoute() {
   const { lang, index } = useParams();
@@ -99,6 +100,7 @@ export default function AppRoutes() {
       <Suspense fallback={<div />}>
         <Routes>
           <Route path="/" element={<Navigate to="/cs" replace />} />
+          <Route path="/properties/*" element={<LegacyListingNotFound />} />
           <Route
             path="/:lang"
             element={
@@ -107,6 +109,7 @@ export default function AppRoutes() {
               </LangGuard>
             }
           >
+            <Route path="properties/*" element={<LegacyListingNotFound />} />
             <Route index element={<HomePage />} />
             <Route path="contact" element={<Contact />} />
             <Route path="faq" element={<FAQ />} />

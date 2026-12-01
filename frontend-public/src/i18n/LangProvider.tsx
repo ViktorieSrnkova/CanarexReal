@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 import { LangContext } from "./langContext";
 import type { Language } from "../types/general";
+import { getLegacyListingLang } from "../utils/legacyListingPath";
 
 const getInitialLang = (): Language => {
-  const pathLang = window.location.pathname.split("/")[1];
+  const pathname = window.location.pathname;
+
+  const legacyLang = getLegacyListingLang(pathname);
+
+  if (legacyLang) {
+    return legacyLang;
+  }
+
+  const pathLang = pathname.split("/")[1];
 
   if (pathLang === "cs" || pathLang === "en" || pathLang === "sk") {
     return pathLang;

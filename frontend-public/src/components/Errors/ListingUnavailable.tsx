@@ -1,15 +1,15 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { useT } from "../i18n";
-import Button from "../components/General/Button";
-import "../styles/pages/istingUnavailable.css";
+import { useT } from "../../i18n";
+import Button from "../General/Button";
+import "../../styles/pages/istingUnavailable.css";
 import { useEffect, useState } from "react";
-import { getSimilarListings } from "../api/listings";
-import Carrousel from "../components/Listing/Carrousel";
-import { useLang } from "../hooks/i18n/useLang";
-import { LANGUAGE_TO_ID } from "../types/general";
-import type { ListingThumbnail } from "../types/rawApi";
-import { useAuth } from "../Auth/authStore";
-import "../styles/pages/not-found.css";
+import { getSimilarListings } from "../../api/listings";
+import Carrousel from "../Listing/Carrousel";
+import { useLang } from "../../hooks/i18n/useLang";
+import { LANGUAGE_TO_ID } from "../../types/general";
+import type { ListingThumbnail } from "../../types/rawApi";
+import { useAuth } from "../../Auth/authStore";
+import "../../styles/pages/not-found.css";
 
 export function ListingUnavailable() {
   const t = useT();

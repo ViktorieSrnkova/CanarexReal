@@ -8,8 +8,8 @@ import "../styles/pages/single-news.css";
 import ContentRenderer from "../components/Editor/ContentRenderer";
 import { getMediaUrl } from "../utils/mediaUrls";
 import { parsePublicId } from "../utils/parsePublicId";
-import NewsNotFound from "./NewsNotFound";
-import RequestFailed from "./RequestFailed";
+import NewsNotFound from "../components/Errors/NewsNotFound";
+import RequestFailed from "../components/Errors/RequestFailed";
 import axios from "axios";
 
 type NewsError = "not-found" | "translation-not-found" | "request-failed";
