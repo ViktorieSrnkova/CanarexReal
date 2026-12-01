@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import Button from "../components/General/Button";
-import { useLang } from "../hooks/i18n/useLang";
-import { useT } from "../i18n";
-import "../styles/pages/not-found.css";
+import Button from "../General/Button";
+import { useLang } from "../../hooks/i18n/useLang";
+import { useT } from "../../i18n";
+import "../../styles/pages/not-found.css";
 
 function ListingNotFound() {
   const t = useT();

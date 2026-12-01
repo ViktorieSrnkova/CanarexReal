@@ -14,7 +14,7 @@ import type { ListingDetailResponse, ListingThumbnail } from "../types/rawApi";
 import { getListingDetail, getSimilarListings } from "../api/listings";
 import { useLang } from "../hooks/i18n/useLang";
 import { LANGUAGE_TO_ID } from "../types/general";
-import { ListingUnavailable } from "./ListingUnavailable";
+import { ListingUnavailable } from "../components/Errors/ListingUnavailable";
 import Carrousel from "../components/Listing/Carrousel";
 import Pictograms from "../components/Listing/Pictograms";
 import {
@@ -38,9 +38,9 @@ import useImagePreloader from "../hooks/useImagePreloader";
 import ContentRenderer from "../components/Editor/ContentRenderer";
 import { getMediaUrl } from "../utils/mediaUrls";
 import axios from "axios";
-import ListingNotFound from "./ListingNotFound";
+import ListingNotFound from "../components/Errors/ListingNotFound";
 import { parsePublicId } from "../utils/parsePublicId";
-import RequestFailed from "./RequestFailed";
+import RequestFailed from "../components/Errors/RequestFailed";
 
 function SingleListing() {
   const t = useT();

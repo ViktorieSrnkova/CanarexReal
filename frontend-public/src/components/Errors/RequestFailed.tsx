@@ -1,6 +1,6 @@
-import { useT } from "../i18n";
-import Button from "../components/General/Button";
-import "../styles/pages/not-found.css";
+import { useT } from "../../i18n";
+import Button from "../General/Button";
+import "../../styles/pages/not-found.css";
 
 function RequestFailed() {
   const t = useT();

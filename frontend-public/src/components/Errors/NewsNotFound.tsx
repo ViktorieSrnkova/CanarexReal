@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
-import { useLang } from "../hooks/i18n/useLang";
-import { useT } from "../i18n";
-import Button from "../components/General/Button";
-import "../styles/pages/not-found.css";
+import { useLang } from "../../hooks/i18n/useLang";
+import { useT } from "../../i18n";
+import Button from "../General/Button";
+import "../../styles/pages/not-found.css";
 
 type Props = {
   missingTranslation?: boolean;

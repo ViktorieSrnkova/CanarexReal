@@ -9,6 +9,7 @@ import {
 
 import type { ResolvedPageMetadata } from "../../types/seo.js";
 import { parsePublicId } from "../../utils/parsePublicId.js";
+import { getLegacyListingLang } from "../../utils/legacyListingPath.js";
 
 function notFound(lang: Lang): ResolvedPageMetadata {
   return {
@@ -23,6 +24,14 @@ export async function resolvePageMetadata(
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
 
   const segments = normalizedPath.split("/");
+  const legacyLang = getLegacyListingLang(pathname);
+
+  if (legacyLang) {
+    return {
+      status: 404,
+      metadata: getNotFoundMetadata(legacyLang),
+    };
+  }
 
   const rawLang = segments[1];
 
