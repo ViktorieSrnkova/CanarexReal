@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { LangContext } from "./langContext";
 import type { Language } from "../types/general";
 import { getLegacyListingLang } from "../utils/legacyListingPath";
-
+import { getBrowserLanguage } from "../utils/browserLanguage";
 const getInitialLang = (): Language => {
   const pathname = window.location.pathname;
 
@@ -32,7 +32,7 @@ const getInitialLang = (): Language => {
     }
   }
 
-  return "en";
+  return getBrowserLanguage();
 };
 
 export function LangProvider({ children }: { children: React.ReactNode }) {

@@ -28,6 +28,8 @@ const Sponsors = lazy(() => import("./pages/Sponsors"));
 import { getDailyCache, setDailyCache } from "./utils/dailyCache";
 import Page404 from "./pages/404";
 import LegacyListingNotFound from "./components/Errors/LegacyListingNotFound";
+import { useLocation } from "react-router-dom";
+import { getBrowserLanguage } from "./utils/browserLanguage";
 
 function ListingDetailRoute() {
   const { lang, index } = useParams();
@@ -39,6 +41,20 @@ function NewsDetailRoute() {
   const { lang, id } = useParams();
 
   return <SingleNews key={`${lang}:${id}`} />;
+}
+function RootRedirect() {
+  const { search, hash } = useLocation();
+
+  return (
+    <Navigate
+      to={{
+        pathname: `/${getBrowserLanguage()}`,
+        search,
+        hash,
+      }}
+      replace
+    />
+  );
 }
 
 export default function AppRoutes() {
@@ -99,7 +115,7 @@ export default function AppRoutes() {
       <PageSEO />
       <Suspense fallback={<div />}>
         <Routes>
-          <Route path="/" element={<Navigate to="/cs" replace />} />
+          <Route path="/" element={<RootRedirect />} />
           <Route path="/properties/*" element={<LegacyListingNotFound />} />
           <Route
             path="/:lang"
