@@ -55,7 +55,7 @@ function SingleListing() {
   const [hoveredIcon, setHoveredIcon] = useState<"like" | "copy" | null>(null);
   const [copied, setCopied] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-  const { toggleFavoriteApi } = useListings({ paginated: false });
+  const { toggleFavoriteApi } = useListings();
   const { user } = useAuth();
   type ListingError = "not-found" | "translation-not-found" | "request-failed";
 
