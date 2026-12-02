@@ -17,9 +17,7 @@ import toast from "react-hot-toast";
 import { getMediaUrl } from "../utils/mediaUrls";
 
 function Favorites() {
-  const { page, setPage } = useListings({
-    paginated: true,
-  });
+  const { page, setPage } = useListings();
   const t = useT();
   const { lang } = useLang();
   const langId = LANGUAGE_TO_ID[lang];
