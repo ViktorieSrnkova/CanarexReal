@@ -44,9 +44,7 @@ function Listings() {
     total,
     hideSold,
     setHideSold,
-  } = useListings({
-    paginated: true,
-  });
+  } = useListings();
   const { user } = useAuth();
   const imageUrls = useMemo(() => {
     return listings.slice(0, 2).flatMap((listing) => {
@@ -99,11 +97,6 @@ function Listings() {
               />
 
               <Filters
-                onIndexSearch={handleIndexSearch}
-                onClearIndexSearch={clearIndexSearch}
-                isIndexSearchActive={isIndexSearchActive}
-                searchedIndex={searchedIndex}
-                disabled={isIndexSearchActive}
                 sort={sort}
                 setSort={setSort}
                 formFilters={formFilters}
@@ -116,10 +109,15 @@ function Listings() {
                 filtersOpen={filtersOpen}
                 setFiltersOpen={setFiltersOpen}
                 hasAppliedFilters={hasAppliedFilters}
+                onIndexSearch={handleIndexSearch}
+                onClearIndexSearch={clearIndexSearch}
+                isIndexSearchActive={isIndexSearchActive}
+                searchedIndex={searchedIndex}
+                disabled={isIndexSearchActive}
                 totalResults={total}
+                rangesReady={rangesReady}
                 hideSold={hideSold}
                 setHideSold={setHideSold}
-                rangesReady={rangesReady}
               />
             </div>
             <div className="listings">
@@ -134,11 +132,6 @@ function Listings() {
                 />
 
                 <Filters
-                  onIndexSearch={handleIndexSearch}
-                  onClearIndexSearch={clearIndexSearch}
-                  isIndexSearchActive={isIndexSearchActive}
-                  searchedIndex={searchedIndex}
-                  disabled={isIndexSearchActive}
                   sort={sort}
                   setSort={setSort}
                   formFilters={formFilters}
@@ -151,10 +144,15 @@ function Listings() {
                   filtersOpen={filtersOpen}
                   setFiltersOpen={setFiltersOpen}
                   hasAppliedFilters={hasAppliedFilters}
+                  onIndexSearch={handleIndexSearch}
+                  onClearIndexSearch={clearIndexSearch}
+                  isIndexSearchActive={isIndexSearchActive}
+                  searchedIndex={searchedIndex}
+                  disabled={isIndexSearchActive}
                   totalResults={total}
+                  rangesReady={rangesReady}
                   hideSold={hideSold}
                   setHideSold={setHideSold}
-                  rangesReady={rangesReady}
                 />
               </div>
 
