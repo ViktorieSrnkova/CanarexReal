@@ -23,15 +23,16 @@ type Props = {
   filtersOpen: boolean;
   setFiltersOpen: (open: boolean) => void;
   hasAppliedFilters: boolean;
-  onIndexSearch: (index: number) => void;
-  onClearIndexSearch: () => void;
-  isIndexSearchActive: boolean;
-  searchedIndex: number | null;
-  disabled: boolean;
+  onIndexSearch?: (index: number) => void;
+  onClearIndexSearch?: () => void;
+  isIndexSearchActive?: boolean;
+  searchedIndex?: number | null;
+  disabled?: boolean;
   totalResults: number;
   hideSold?: boolean;
   setHideSold?: (value: boolean) => void;
   rangesReady: boolean;
+  showIndexSearch?: boolean;
 };
 
 function Filters({
@@ -50,12 +51,13 @@ function Filters({
   hasAppliedFilters,
   onIndexSearch,
   onClearIndexSearch,
-  isIndexSearchActive,
-  searchedIndex,
-  disabled,
+  isIndexSearchActive = false,
+  searchedIndex = null,
+  disabled = false,
   totalResults,
   rangesReady,
   hideSold = false,
+  showIndexSearch = true,
   setHideSold,
 }: Props) {
   const t = useT();
@@ -65,6 +67,27 @@ function Filters({
   const isMapPage = location.pathname.endsWith("/map");
 
   const backLink = isMapPage ? `/${lang}/listings` : `/${lang}/map`;
+  const sharedFilterKeys = [
+    "type",
+    "priceFrom",
+    "priceTo",
+    "sizeFrom",
+    "sizeTo",
+    "bedrooms",
+    "bathrooms",
+  ];
+
+  const currentParams = new URLSearchParams(location.search);
+  const sharedParams = new URLSearchParams();
+
+  sharedFilterKeys.forEach((key) => {
+    const value = currentParams.get(key);
+
+    if (value !== null) {
+      sharedParams.set(key, value);
+    }
+  });
+
   const [indexError, setIndexError] = useState("");
   const backLabel = isMapPage
     ? !hasAppliedFilters && !isIndexSearchActive
@@ -96,7 +119,7 @@ function Filters({
     }
 
     setIndexError("");
-    onIndexSearch(index);
+    onIndexSearch?.(index);
     setIndexDraft(null);
   };
 
@@ -123,7 +146,7 @@ function Filters({
           <Link
             to={{
               pathname: backLink,
-              search: location.search,
+              search: sharedParams.toString(),
             }}
             className="back-to"
           >
@@ -157,47 +180,54 @@ function Filters({
             <span>{t("listings.hideSold")}</span>
           </label>
         )}
-        <hr className="filter-hr thinner-top" />
-        <div className="index-search-wrapper">
-          <h2> {t("listings.searchByIndex")}</h2>
+        {showIndexSearch && (
+          <>
+            <hr className="filter-hr thinner-top" />
+            <div className="index-search-wrapper">
+              <h2> {t("listings.searchByIndex")}</h2>
 
-          <div className="index-search">
-            <input
-              id="search-index"
-              type="number"
-              placeholder="ID"
-              value={indexInput}
-              onChange={(e) => {
-                setIndexDraft(e.target.value);
-                setIndexError("");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  submitIndexSearch();
-                }
-              }}
-            />
-            <Button onClick={submitIndexSearch} className="search-btn-filters">
-              ⌕
-            </Button>
-            {isIndexSearchActive && (
-              <Button
-                onClick={() => {
-                  onClearIndexSearch();
-                  setIndexDraft(null);
-                  setIndexError("");
-                }}
-                variant="danger"
-                className="search-btn-filters"
-              >
-                X
-              </Button>
-            )}
-          </div>
-          {indexError && <p className="index-search-error">{indexError}</p>}
-        </div>
-        <hr className="filter-hr" />
+              <div className="index-search">
+                <input
+                  id="search-index"
+                  type="number"
+                  placeholder="ID"
+                  value={indexInput}
+                  onChange={(e) => {
+                    setIndexDraft(e.target.value);
+                    setIndexError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      submitIndexSearch();
+                    }
+                  }}
+                />
+                <Button
+                  onClick={submitIndexSearch}
+                  className="search-btn-filters"
+                >
+                  ⌕
+                </Button>
+                {isIndexSearchActive && (
+                  <Button
+                    onClick={() => {
+                      onClearIndexSearch?.();
+                      setIndexDraft(null);
+                      setIndexError("");
+                    }}
+                    variant="danger"
+                    className="search-btn-filters"
+                  >
+                    X
+                  </Button>
+                )}
+              </div>
+              {indexError && <p className="index-search-error">{indexError}</p>}
+            </div>
+            <hr className="filter-hr" />
+          </>
+        )}
         <div className="filters-title-row">
           <h2>{t("listings.filter")}</h2>
           <span className="filters-count">

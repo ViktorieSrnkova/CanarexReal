@@ -260,16 +260,16 @@ router.get("/map", async (req, res) => {
     const filter = buildPublicListingsFilterFromQuery(req.query);
     const langId = req.langId ?? CZECH_LANG_ID;
 
-    const mapData = await prisma.inzeraty.findMany({
+    const listings = await prisma.inzeraty.findMany({
       where: {
         ...listingWithLang(langId),
         ...filter,
         ...PUBLISHED_LISTING_WHERE,
+        statusy_id: 1,
       },
       select: {
         index: true,
         cena_v_eur: true,
-
         adresy: {
           select: {
             lat: true,
@@ -279,10 +279,25 @@ router.get("/map", async (req, res) => {
       },
     });
 
-    res.json({ mapData, total: mapData.length });
+    const mapData = listings.map((listing) => ({
+      index: listing.index,
+      cena_v_eur: Number(listing.cena_v_eur),
+      coordinates: {
+        lat: Number(listing.adresy!.lat),
+        lng: Number(listing.adresy!.lng),
+      },
+    }));
+
+    res.json({
+      mapData,
+      total: mapData.length,
+    });
   } catch (err) {
-    console.log("Map endpoint error: ", err);
-    res.status(500).json({ message: "Map endpoint error", error: String(err) });
+    console.error("Map endpoint error:", err);
+
+    res.status(500).json({
+      message: "Map endpoint error",
+    });
   }
 });
 

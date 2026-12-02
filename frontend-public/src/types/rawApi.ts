@@ -147,3 +147,18 @@ export type MeResponse = {
   formsCount: number;
   newsletter: boolean;
 };
+
+export type Coordinates = {
+  lat: number;
+  lng: number;
+};
+
+export type MapListing = {
+  index: number;
+  cena_v_eur: number;
+  coordinates: Coordinates;
+};
+export type MapResponse = {
+  mapData: MapListing[];
+  total: number;
+};

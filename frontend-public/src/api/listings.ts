@@ -4,8 +4,19 @@ import type {
   ListingDetailResponse,
   ListingsThumbResponse,
   ListingThumbnail,
+  MapResponse,
 } from "../types/rawApi";
 import { api } from "./axios";
+
+const getFilterParams = (filters?: ListingFilters) => ({
+  type: filters?.type,
+  priceFrom: filters?.priceFrom,
+  priceTo: filters?.priceTo,
+  sizeFrom: filters?.sizeFrom,
+  sizeTo: filters?.sizeTo,
+  bedrooms: filters?.bedrooms,
+  bathrooms: filters?.bathrooms,
+});
 
 export const getListingsThumbsHome = async (
   langId: number,
@@ -37,13 +48,7 @@ export const getListingsThumbs = async (
   const { filters, sort, ...pagination } = params ?? {};
   const requestParams = {
     ...pagination,
-    type: filters?.type,
-    priceFrom: filters?.priceFrom,
-    priceTo: filters?.priceTo,
-    sizeFrom: filters?.sizeFrom,
-    sizeTo: filters?.sizeTo,
-    bedrooms: filters?.bedrooms,
-    bathrooms: filters?.bathrooms,
+    ...getFilterParams(filters),
     sort,
   };
 
@@ -104,4 +109,18 @@ export const getListingDetail = async (
   });
 
   return data.listing;
+};
+
+export const getMapListings = async (
+  langId: number,
+  filters?: ListingFilters,
+): Promise<MapResponse> => {
+  const { data } = await api.get<MapResponse>("/listings/map", {
+    params: getFilterParams(filters),
+    headers: {
+      "x-lang-id": langId,
+    },
+  });
+
+  return data;
 };
