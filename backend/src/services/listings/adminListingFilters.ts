@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import type { AuthRequest } from "../../middleware/auth";
+import type { AuthRequest } from "../../middleware/auth.js";
 import {
   toNumberFilter,
   toQueryString,
