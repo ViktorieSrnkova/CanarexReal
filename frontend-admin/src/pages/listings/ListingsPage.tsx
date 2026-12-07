@@ -33,6 +33,7 @@ import type { ListingSorting } from "../../types/listingSort";
 
 const ListingsPage: React.FC = () => {
   const [data, setData] = useState<ListingRow[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
   const [filters, setFilters] = useState<ListingFilters>({});
   const [listingId, setListingId] = useState<number | undefined>();
   const [listingIndex, setListingIndex] = useState<number | undefined>();
@@ -107,6 +108,7 @@ const ListingsPage: React.FC = () => {
     activeArea,
     sorting.field,
     sorting.order,
+    reloadKey,
   ]);
 
   const handleChangeStatus = async (id: number, statusId: number) => {
@@ -175,7 +177,7 @@ const ListingsPage: React.FC = () => {
     try {
       await deleteListing(deleteId);
 
-      setData((prev) => prev.filter((item) => item.id !== deleteId));
+      setReloadKey((prev) => prev + 1);
     } catch (err) {
       console.error("Delete failed:", err);
     } finally {
@@ -351,6 +353,7 @@ const ListingsPage: React.FC = () => {
         onPaginationChange={(page, limit) => {
           setPagination({ page, limit, total: pagination.total });
         }}
+        onReload={() => setReloadKey((prev) => prev + 1)}
       />
       <DeleteConfirmModal
         open={deleteOpen}

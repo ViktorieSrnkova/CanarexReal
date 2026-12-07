@@ -1,5 +1,5 @@
+import "dotenv/config";
 import express from "express";
-import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import adminRoutes from "./routes/admin-login.js";
 import dashboardRoutes from "./routes/dashboard.js";
@@ -22,12 +22,16 @@ import { testSMTP } from "./services/email.js";
 import { langMiddleware } from "./middleware/lang.js";
 import htmlRouter from "./routes/SEO/html.routes.js";
 import metadataRouter from "./routes/SEO/metadata.routes.js";
-
-dotenv.config();
+import type { ErrorRequestHandler } from "express";
 
 const app = express();
 app.set("trust proxy", 1);
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || "").split(",");
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
     origin: allowedOrigins,
@@ -35,6 +39,25 @@ app.use(
   }),
 );
 app.use(express.json());
+const jsonErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    res.status(400).json({
+      message: "Invalid JSON body",
+    });
+    return;
+  }
+
+  if (err.type === "entity.too.large") {
+    res.status(413).json({
+      message: "Request body is too large",
+    });
+    return;
+  }
+
+  next(err);
+};
+
+app.use(jsonErrorHandler);
 app.use(cookieParser());
 app.use(langMiddleware);
 
@@ -67,7 +90,7 @@ cron.schedule("0 * * * *", async () => {
 });
 
 const PORT = Number(process.env.PORT) || 3000;
-
+console.log("NODE_ENV:", process.env.NODE_ENV);
 app.listen(PORT, "127.0.0.1", () => {
   testSMTP();
   console.log(`Server running on ${PORT}`);

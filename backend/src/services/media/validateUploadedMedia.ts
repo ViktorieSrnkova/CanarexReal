@@ -1,24 +1,16 @@
 import { HeadObjectCommand } from "@aws-sdk/client-s3";
 import { r2 } from "../../lib/r2.js";
+import {
+  ALLOWED_MEDIA_TYPES,
+  MAX_IMAGE_SIZE,
+  MAX_VIDEO_SIZE,
+} from "../../constants.js";
 
 const bucketName = process.env.R2_BUCKET_NAME;
 
 if (!bucketName) {
   throw new Error("R2_BUCKET_NAME is not configured");
 }
-
-const ALLOWED_MEDIA_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "video/mp4",
-  "video/webm",
-  "video/quicktime",
-]);
-
-const MAX_IMAGE_SIZE = 50 * 1024 * 1024;
-const MAX_VIDEO_SIZE = 500 * 1024 * 1024;
 
 const STORAGE_KEY_REGEX =
   /^(properties|news)\/(?:(?:[1-9]\d*)\/)?[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|gif|mp4|webm|mov)$/i;
@@ -37,9 +29,21 @@ export async function validateUploadedMedia(params: {
   if (!ALLOWED_MEDIA_TYPES.has(expectedContentType)) {
     throw new Error("Unsupported media type");
   }
-
+  if (
+    storageKey.startsWith("news/") &&
+    !expectedContentType.startsWith("image/")
+  ) {
+    throw new Error("Only images are allowed for news");
+  }
   if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0) {
     throw new Error("Invalid file size");
+  }
+  const expectedMaxSize = expectedContentType.startsWith("video/")
+    ? MAX_VIDEO_SIZE
+    : MAX_IMAGE_SIZE;
+
+  if (expectedSize > expectedMaxSize) {
+    throw new Error("File exceeds maximum size");
   }
 
   const metadata = await r2.send(

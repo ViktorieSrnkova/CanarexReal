@@ -148,6 +148,9 @@ export async function getPublishedListing(index: number, langId: LangId) {
 export async function getAvailableListingLanguages(
   index: number,
 ): Promise<LangId[]> {
+  if (!Number.isSafeInteger(index) || index <= 0 || index > 2147483647) {
+    return [];
+  }
   const listing = await prisma.inzeraty.findFirst({
     where: {
       ...PUBLISHED_LISTING_WHERE,
@@ -238,7 +241,7 @@ export async function getPublishedListingUrls(): Promise<
 }
 
 export async function getPublishedNews(id: number, langId: LangId) {
-  if (!Number.isSafeInteger(id) || id <= 0) {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
     return null;
   }
 
@@ -278,6 +281,9 @@ export async function getPublishedNews(id: number, langId: LangId) {
 }
 
 export async function getAvailableNewsLanguages(id: number): Promise<LangId[]> {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
+    return [];
+  }
   const news = await prisma.aktuality.findFirst({
     where: {
       ...PUBLISHED_NEWS_WHERE,

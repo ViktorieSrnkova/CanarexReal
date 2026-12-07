@@ -37,12 +37,12 @@ function ResetPasswordForm() {
   const token = searchParams.get("token");
   const registerSchema = z
     .object({
-      password: z.string().min(6, "Heslo musí mít alespoň 6 znaků"),
+      password: z.string().min(6, t("form.pwdLength")).max(72),
       confirmPassword: z.string(),
     })
 
     .refine((data) => data.password === data.confirmPassword, {
-      message: "Hesla se neshodují",
+      message: t("register.passErr"),
       path: ["confirmPassword"],
     });
   const validate = () => {
@@ -122,6 +122,7 @@ function ResetPasswordForm() {
               onChange={handleChange}
               placeholder={t("register.password")}
               required
+              autoComplete="new-password"
             />
             <button
               type="button"
@@ -152,6 +153,7 @@ function ResetPasswordForm() {
               onChange={handleChange}
               placeholder={t("register.confirmPassword")}
               required
+              autoComplete="new-password"
             />
             <button
               type="button"

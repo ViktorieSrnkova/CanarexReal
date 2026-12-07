@@ -25,6 +25,7 @@ import {
 import type { Language } from "../../types/general";
 import { postNews, putAdminNews } from "../../api/news";
 import "../../styles/form.css";
+import { IMAGE_ACCEPT } from "../../utils/validateMedia";
 
 const { Title } = Typography;
 const languages: Language[] = ["cs", "en", "sk"];
@@ -79,7 +80,14 @@ const NewsCreatePage: React.FC<Props> = ({ initialData, onSuccess }) => {
       message.error("Nahrajte hlavní obrázek zajímavosti.");
       return;
     }
+    const hasTitle = languages.some((lang) =>
+      Boolean(values.translations?.[lang]?.title?.trim()),
+    );
 
+    if (!hasTitle) {
+      message.error("Vyplňte název zajímavosti alespoň v jednom jazyce.");
+      return;
+    }
     setImageError(false);
     setLoading(true);
     const initialValues = initialData
@@ -171,7 +179,7 @@ const NewsCreatePage: React.FC<Props> = ({ initialData, onSuccess }) => {
               }
             >
               <Upload
-                accept="image/*"
+                accept={IMAGE_ACCEPT}
                 beforeUpload={formHook.handleImageUpload}
                 maxCount={1}
                 showUploadList={false}
@@ -181,6 +189,9 @@ const NewsCreatePage: React.FC<Props> = ({ initialData, onSuccess }) => {
                   }
                 }}
               >
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  JPG, PNG, WebP, GIF – max. 50 MB
+                </Typography.Text>
                 <Button
                   onClick={formHook.handleImageClick}
                   loading={formHook.data.uploading}

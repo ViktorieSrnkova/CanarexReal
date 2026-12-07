@@ -9,16 +9,25 @@ import {
 import { getPublicMediaUrl } from "../utils/mediaUrls.js";
 import { parsePublicId } from "../utils/parsePublicId.js";
 import { CZECH_LANG_ID } from "../constants.js";
+import { createPaginationSchema } from "../utils/createPaginationSchema.js";
 
 const router = Router();
 router.use(detectLang);
+const paginationSchema = createPaginationSchema(6, 200);
 
 router.get("/", async (req: PublicRequest, res) => {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 6;
+    const parsed = paginationSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Invalid pagination parameters",
+      });
+    }
+
+    const { page, limit } = parsed.data;
     const skip = (page - 1) * limit;
-    const langId = req.langId ?? 2;
+    const langId = req.langId ?? CZECH_LANG_ID;
     const [thumbnails, total] = await Promise.all([
       prisma.aktuality.findMany({
         skip,
@@ -87,12 +96,11 @@ router.get("/", async (req: PublicRequest, res) => {
           : null,
       };
     });
-    res.json({ thumbnails: normalized, total });
+    return res.json({ thumbnails: normalized, total });
   } catch (err) {
     console.error("News thumbnails error:", err);
-    res.status(500).json({
-      message: "Internal server error",
-      error: String(err),
+    return res.status(500).json({
+      message: "News thumbnails error",
     });
   }
 });
@@ -183,10 +191,10 @@ router.get("/:id", async (req: PublicRequest, res) => {
         : null,
     };
 
-    res.json(formatted);
+    return res.json(formatted);
   } catch (err) {
     console.error("News detail error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "News detail error" });
   }
 });
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import prisma from "../lib/db.js";
 import { detectLang } from "../middleware/detectLang.js";
 import { buildR2PublicUrl } from "../utils/mediaUrls.js";
+import { parsePublicId } from "../utils/parsePublicId.js";
 
 const router = Router();
 
@@ -9,10 +10,10 @@ router.use(detectLang);
 
 router.get("/images/:id", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePublicId(req.params.id);
 
-    if (Number.isNaN(id)) {
-      return res.status(400).json({ error: "Invalid id" });
+    if (id === null) {
+      return res.status(400).json({ message: "Invalid ID" });
     }
 
     const image = await prisma.obrazky.findUnique({
@@ -35,7 +36,6 @@ router.get("/images/:id", async (req, res) => {
       return res.redirect(301, mediaUrl);
     }
 
-    // Old media still stored in PostgreSQL
     if (image.data) {
       res.setHeader("Content-Type", "image/webp");
       res.setHeader("Cache-Control", "public, max-age=31536000, immutable");

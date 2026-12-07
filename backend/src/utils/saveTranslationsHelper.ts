@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../lib/db.js";
-import type { NewsTranslationInput } from "./parseTranslationsHelper.js";
 
+import type { NewsTranslationInput } from "../validation/news.schema.js";
 export async function saveTranslations(params: {
+  tx: Prisma.TransactionClient;
   aktualitaId: number;
   translationsObj: Record<string, NewsTranslationInput>;
   langIdMap: Record<string, number>;
@@ -14,7 +14,7 @@ export async function saveTranslations(params: {
 
     if (!t.title && !t.text && !t.alt) continue;
 
-    await prisma.aktuality_preklady.create({
+    await params.tx.aktuality_preklady.create({
       data: {
         titulek: t.title?.trim() ?? "",
         text: t.text ?? Prisma.JsonNull,

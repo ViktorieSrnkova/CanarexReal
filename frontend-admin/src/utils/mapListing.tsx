@@ -18,7 +18,7 @@ export function mapListing(raw: RawListing): ListingRow {
     koupelny: raw.koupelny,
     velikost: raw.velikost,
     reprezentativni: raw.reprezentativni,
-
+    poradi: raw.poradi,
     adresy: {
       lokace: raw.adresy?.lokace ?? null,
       komplex: raw.adresy?.komplex ?? null,

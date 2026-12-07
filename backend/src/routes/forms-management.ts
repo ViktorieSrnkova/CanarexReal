@@ -2,6 +2,9 @@ import { Router } from "express";
 import { requireRole } from "../middleware/auth.js";
 import prisma from "../lib/db.js";
 import { fullFormSelect } from "../lib/prismaSelect.js";
+import { parsePublicId } from "../utils/parsePublicId.js";
+import { validateBody } from "../middleware/validate.js";
+import { reviewSchema } from "../validation/common.schema.js";
 
 const router = Router();
 router.use(requireRole([1, 3]));
@@ -36,17 +39,15 @@ router.get("/", async (req, res) => {
     res.json({ forms });
   } catch (err) {
     console.error("forms all error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    return res.status(500).json({ message: "Internal server error" });
   }
 });
 
 router.get("/:id", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePublicId(req.params.id);
 
-    if (isNaN(id)) {
+    if (id === null) {
       return res.status(400).json({ message: "Invalid ID" });
     }
 
@@ -71,23 +72,18 @@ router.get("/:id", async (req, res) => {
     console.error("forms one error:", err);
     return res.status(500).json({
       message: "Internal server error",
-      error: String(err),
     });
   }
 });
 
-router.patch("/:id/review", async (req, res) => {
+router.patch("/:id/review", validateBody(reviewSchema), async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const { revidovano } = req.body;
+    const id = parsePublicId(req.params.id);
 
-    if (isNaN(id)) {
+    if (id === null) {
       return res.status(400).json({ message: "Invalid ID" });
     }
-
-    if (typeof revidovano !== "boolean") {
-      return res.status(400).json({ message: "Invalid revidovano value" });
-    }
+    const { revidovano } = req.body;
 
     const updated = await prisma.formulare.update({
       where: { id },
@@ -127,7 +123,6 @@ router.patch("/:id/review", async (req, res) => {
     console.error("forms review toggle error:", err);
     return res.status(500).json({
       message: "Internal server error",
-      error: String(err),
     });
   }
 });

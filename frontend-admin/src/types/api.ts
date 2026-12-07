@@ -6,7 +6,7 @@ export type RawListing = {
   koupelny: number;
   velikost: number;
   reprezentativni: boolean;
-
+  poradi: number;
   adresy?: {
     lokace?: string | null;
     komplex?: string | null;

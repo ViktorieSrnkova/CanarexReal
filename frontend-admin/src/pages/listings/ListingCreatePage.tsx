@@ -43,6 +43,7 @@ import { useEditedListing } from "../../hooks/useEditListing";
 import RichTextEditor from "../../components/editor/RichTextEditor";
 import { uploadMedia } from "../../services/mediaService";
 import { normalizeImageOrder } from "../../utils/normalizeImageOrder";
+import { MEDIA_ACCEPT } from "../../utils/validateMedia";
 
 type Props = {
   initialData?: CreateAdFormValues;
@@ -87,8 +88,16 @@ const ListingCreatePage: React.FC<Props> = ({
   );
 
   const onFinish = async (values: CreateAdFormValues) => {
+    if (!selectedAddress) {
+      message.error("Vyber platnou adresu z nabídky.");
+      return;
+    }
     if (!images.length && !isEditMode) {
       message.error("Musíš nahrát obrázky");
+      return;
+    }
+    if (!isEditMode && !images[0]?.mimeType.startsWith("image/")) {
+      message.error("Hlavní soubor musí být obrázek.");
       return;
     }
 
@@ -146,6 +155,7 @@ const ListingCreatePage: React.FC<Props> = ({
       message.error("Chyba při vytváření inzerátu");
     } finally {
       setLoading(false);
+      setUploading(false);
     }
   };
   const [activeTab, setActiveTab] = useState<Language>("cs");
@@ -255,6 +265,15 @@ const ListingCreatePage: React.FC<Props> = ({
               {
                 validator: async (_, value) => {
                   if (!value) return;
+                  const index = Number(value);
+
+                  if (
+                    !Number.isSafeInteger(index) ||
+                    index <= 0 ||
+                    index > 999999999
+                  ) {
+                    throw new Error("Neplatný index nemovitosti");
+                  }
                   if (
                     isEditMode &&
                     Number(value) === initialData?.listingIndex
@@ -440,7 +459,7 @@ const ListingCreatePage: React.FC<Props> = ({
             >
               <Upload
                 multiple
-                accept="image/*,video/mp4,video/webm,video/quicktime"
+                accept={MEDIA_ACCEPT}
                 beforeUpload={() => false}
                 fileList={fileList}
                 showUploadList={false}

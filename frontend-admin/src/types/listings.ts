@@ -39,6 +39,7 @@ export type ListingRow = {
   koupelny: number;
   velikost: number;
   reprezentativni: boolean;
+  poradi: number;
 
   adresy: {
     lokace: string | null;

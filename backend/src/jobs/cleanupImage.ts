@@ -8,6 +8,8 @@ export const cleanupTempImages = async () => {
     const tempImages = await prisma.obrazky.findMany({
       where: {
         docasne: true,
+        inzeraty_id: null,
+        aktuality_id: null,
         zverejneno: {
           lt: cutoff,
         },
@@ -36,6 +38,9 @@ export const cleanupTempImages = async () => {
         id: {
           in: tempImages.map((image) => image.id),
         },
+        docasne: true,
+        inzeraty_id: null,
+        aktuality_id: null,
       },
     });
 
