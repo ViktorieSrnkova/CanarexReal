@@ -1,4 +1,4 @@
-import { MAX_INT } from "../constants";
+import { MAX_INT } from "../constants.js";
 
 export const toQueryString = (value: unknown) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
