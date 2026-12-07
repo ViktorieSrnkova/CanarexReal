@@ -7,7 +7,7 @@ import {
   toStringList,
   toNumberOrRangeFilter,
   toNumberRangeFilter,
-} from "../../utils/queryHelper";
+} from "../../utils/queryHelper.js";
 
 export const PROPERTY_TYPE_CODES = new Set([
   "apartman",
