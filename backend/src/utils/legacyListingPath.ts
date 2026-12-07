@@ -1,4 +1,4 @@
-import type { Lang } from "../config/languages";
+import type { Lang } from "../config/languages.js";
 
 export function getLegacyListingLang(pathname: string): Lang | null {
   const match = pathname.match(
