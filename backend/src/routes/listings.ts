@@ -20,29 +20,22 @@ import {
   buildPublicListingsFilterFromQuery,
   buildOrderBy,
 } from "../services/listings/publicListingFilters.js";
+import { getFxRates } from "../services/fxRates.service";
 
 const router = Router();
 router.use(detectLang);
 const paginationSchema = createPaginationSchema(12, 200);
 
-router.get("/fx-rates", async (req, res) => {
+router.get("/fx-rates", async (_req, res) => {
   try {
-    const resFx = await fetch("https://api.frankfurter.app/latest?from=EUR", {
-      redirect: "follow",
-    });
+    const rates = await getFxRates();
 
-    const text = await resFx.text();
-
-    const data = JSON.parse(text);
-    console.log("rates fetched");
-    return res.json({
-      CZK: data.rates?.CZK ?? null,
-      GBP: data.rates?.GBP ?? null,
-    });
+    return res.json(rates);
   } catch (err) {
-    console.log("FX endpoint crashed:", err);
-    return res.status(500).json({
-      message: "FX endpoint crashed",
+    console.error("[FX] Endpoint failed:", err);
+
+    return res.status(503).json({
+      message: "Exchange rates are temporarily unavailable",
     });
   }
 });
