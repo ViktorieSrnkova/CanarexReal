@@ -6,132 +6,24 @@ import {
   listingWithLang,
 } from "../lib/prismaSelect.js";
 import { detectLang } from "../middleware/detectLang.js";
-import type { Prisma } from "@prisma/client";
 import { optionalUser, type AuthRequest } from "../middleware/auth.js";
 import { CZECH_LANG_ID } from "../constants.js";
 import {
-  PUBLISHED_LISTING_WHERE,
+  VISIBLE_LISTINGS,
   publishedListingWhere,
 } from "../services/SEO/publishedContent.service.js";
 import { mapListingMedia } from "../utils/mediaUrls.js";
 import { parsePublicId } from "../utils/parsePublicId.js";
 import { createPaginationSchema } from "../utils/createPaginationSchema.js";
 import { publicListingFiltersSchema } from "../validation/listingFilters.schema.js";
+import {
+  buildPublicListingsFilterFromQuery,
+  buildOrderBy,
+} from "../services/listings/publicListingFilters.js";
 
 const router = Router();
 router.use(detectLang);
 const paginationSchema = createPaginationSchema(12, 200);
-
-const toQueryString = (value: unknown) => {
-  const rawValue = Array.isArray(value) ? value[0] : value;
-  return typeof rawValue === "string" ? rawValue.trim() : "";
-};
-
-const normalizeArray = (value: unknown): unknown[] => {
-  if (!value) return [];
-
-  return Array.isArray(value) ? value : [value];
-};
-
-const toNumberArray = (value: unknown, min = 1): number[] => {
-  const arr = normalizeArray(value);
-
-  return arr
-    .flatMap((v) =>
-      typeof v === "string" && v.includes(",") ? v.split(",") : v,
-    )
-    .filter((v) => typeof v === "string" && /^\d+$/.test(v.trim()))
-    .map(Number)
-    .filter((v) => Number.isSafeInteger(v) && v >= min && v <= 2147483647);
-};
-
-const toValidNumber = (value: unknown): number | undefined => {
-  if (typeof value !== "string" && typeof value !== "number") {
-    return undefined;
-  }
-
-  if (typeof value === "string" && !value.trim()) {
-    return undefined;
-  }
-
-  const num = Number(value);
-
-  return Number.isSafeInteger(num) && num >= 0 ? num : undefined;
-};
-
-const toRange = (
-  from?: unknown,
-  to?: unknown,
-): Prisma.IntFilter | undefined => {
-  const gte = toValidNumber(from);
-  const lte = toValidNumber(to);
-
-  const filter: Prisma.IntFilter = {};
-
-  if (gte !== undefined) filter.gte = gte;
-  if (lte !== undefined) filter.lte = lte;
-
-  return Object.keys(filter).length > 0 ? filter : undefined;
-};
-
-const toInFilter = (arr: unknown, min = 1): { in: number[] } | undefined => {
-  const numbers = toNumberArray(arr, min);
-
-  if (numbers.length === 0) return undefined;
-
-  return { in: numbers };
-};
-
-const getQueryArray = (query: any, key: string) => {
-  return query[key] ?? query[`${key}[]`];
-};
-
-const buildPublicListingsFilterFromQuery = (
-  query: any,
-): Prisma.inzeratyWhereInput => {
-  const where: Prisma.inzeratyWhereInput = {};
-
-  const types = toInFilter(getQueryArray(query, "type"));
-  if (types) {
-    where.typy_nemovitosti_id = types;
-  }
-
-  const price = toRange(query.priceFrom, query.priceTo);
-  if (price) {
-    where.cena_v_eur = price;
-  }
-
-  const size = toRange(query.sizeFrom, query.sizeTo);
-  if (size) {
-    where.velikost = size;
-  }
-
-  const bedrooms = toInFilter(getQueryArray(query, "bedrooms"), 0);
-  if (bedrooms) {
-    where.loznice = bedrooms;
-  }
-
-  const bathrooms = toInFilter(getQueryArray(query, "bathrooms"), 0);
-  if (bathrooms) {
-    where.koupelny = bathrooms;
-  }
-  const hideSold = toQueryString(query.hideSold) === "true";
-
-  if (hideSold) {
-    where.statusy_id = { not: 2 };
-  }
-  return where;
-};
-
-const SORT_MAP = {
-  price_asc: { cena_v_eur: "asc" },
-  price_desc: { cena_v_eur: "desc" },
-  newest: { poradi: "desc" },
-  default: { poradi: "desc" },
-} satisfies Record<string, Prisma.inzeratyOrderByWithRelationInput>;
-
-const buildOrderBy = (sort?: string) =>
-  SORT_MAP[sort as keyof typeof SORT_MAP] ?? SORT_MAP.newest;
 
 router.get("/fx-rates", async (req, res) => {
   try {
@@ -158,7 +50,7 @@ router.get("/fx-rates", async (req, res) => {
 router.get("/ranges", async (req, res) => {
   try {
     const { _min, _max } = await prisma.inzeraty.aggregate({
-      where: PUBLISHED_LISTING_WHERE,
+      where: VISIBLE_LISTINGS,
       _min: {
         cena_v_eur: true,
         velikost: true,
@@ -211,7 +103,7 @@ router.get("/", optionalUser, async (req: AuthRequest, res) => {
         where: {
           ...listingWithLang(langId),
           ...where,
-          ...PUBLISHED_LISTING_WHERE,
+          ...VISIBLE_LISTINGS,
         },
         select: listingThumbnailSelect(langId, userId),
       }),
@@ -220,7 +112,7 @@ router.get("/", optionalUser, async (req: AuthRequest, res) => {
         where: {
           ...listingWithLang(langId),
           ...where,
-          ...PUBLISHED_LISTING_WHERE,
+          ...VISIBLE_LISTINGS,
         },
       }),
     ]);
@@ -249,7 +141,7 @@ router.get("/home", optionalUser, async (req: AuthRequest, res) => {
     const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
     const thumbnailsRaw = await prisma.inzeraty.findMany({
       where: {
-        ...PUBLISHED_LISTING_WHERE,
+        ...VISIBLE_LISTINGS,
         statusy_id: 1,
         inzeraty_preklady: {
           some: {
@@ -297,7 +189,7 @@ router.get("/map", async (req, res) => {
       where: {
         ...listingWithLang(langId),
         ...filter,
-        ...PUBLISHED_LISTING_WHERE,
+        ...VISIBLE_LISTINGS,
         statusy_id: 1,
       },
       select: {
@@ -356,7 +248,7 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
     }
 
     const where = {
-      ...PUBLISHED_LISTING_WHERE,
+      ...VISIBLE_LISTINGS,
 
       ...(id !== null ? { id } : { index: index! }),
 
@@ -419,7 +311,7 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
       const existingListing = await prisma.inzeraty.findFirst({
         where: {
           index,
-          ...PUBLISHED_LISTING_WHERE,
+          ...VISIBLE_LISTINGS,
         },
         select: {
           id: true,
@@ -515,7 +407,7 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
     const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
 
     const baseListing = await prisma.inzeraty.findFirst({
-      where: { index, ...PUBLISHED_LISTING_WHERE },
+      where: { index, ...VISIBLE_LISTINGS },
       select: {
         cena_v_eur: true,
         typy_nemovitosti_id: true,
@@ -532,7 +424,7 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
     const candidates = await prisma.inzeraty.findMany({
       where: {
         index: { not: index },
-        ...PUBLISHED_LISTING_WHERE,
+        ...VISIBLE_LISTINGS,
         statusy_id: 1,
         typy_nemovitosti_id: baseListing.typy_nemovitosti_id,
         cena_v_eur: {

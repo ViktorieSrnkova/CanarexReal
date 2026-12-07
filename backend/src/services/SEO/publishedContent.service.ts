@@ -16,11 +16,11 @@ import type {
 } from "../../types/seo.js";
 import { listingWithLang } from "../../lib/prismaSelect.js";
 
-export const PUBLISHED_LISTING_WHERE = {
+export const VISIBLE_LISTINGS = {
   reprezentativni: true,
 } satisfies Prisma.inzeratyWhereInput;
 
-export const PUBLISHED_NEWS_WHERE = {
+export const VISIBLE_NEWS = {
   viditelnost: true,
 } satisfies Prisma.aktualityWhereInput;
 
@@ -29,7 +29,7 @@ export function publishedListingWhere(
   langId: LangId,
 ): Prisma.inzeratyWhereInput {
   return {
-    ...PUBLISHED_LISTING_WHERE,
+    ...VISIBLE_LISTINGS,
     ...listingWithLang(langId),
     index,
   };
@@ -40,7 +40,7 @@ export function publishedNewsWhere(
   langId: LangId,
 ): Prisma.aktualityWhereInput {
   return {
-    ...PUBLISHED_NEWS_WHERE,
+    ...VISIBLE_NEWS,
     ...newsWithLangWhere(langId),
     id,
   };
@@ -153,7 +153,7 @@ export async function getAvailableListingLanguages(
   }
   const listing = await prisma.inzeraty.findFirst({
     where: {
-      ...PUBLISHED_LISTING_WHERE,
+      ...VISIBLE_LISTINGS,
       index,
     },
     select: {
@@ -184,7 +184,7 @@ export async function getPublishedListingUrls(): Promise<
 > {
   const listings = await prisma.inzeraty.findMany({
     where: {
-      ...PUBLISHED_LISTING_WHERE,
+      ...VISIBLE_LISTINGS,
 
       inzeraty_preklady: {
         some: {
@@ -286,7 +286,7 @@ export async function getAvailableNewsLanguages(id: number): Promise<LangId[]> {
   }
   const news = await prisma.aktuality.findFirst({
     where: {
-      ...PUBLISHED_NEWS_WHERE,
+      ...VISIBLE_NEWS,
       id,
     },
     select: {
@@ -313,7 +313,7 @@ export async function getAvailableNewsLanguages(id: number): Promise<LangId[]> {
 export async function getPublishedNewsUrls(): Promise<NewsIndexableUrl[]> {
   const news = await prisma.aktuality.findMany({
     where: {
-      ...PUBLISHED_NEWS_WHERE,
+      ...VISIBLE_NEWS,
 
       aktuality_preklady: {
         some: {

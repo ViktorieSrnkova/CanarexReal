@@ -3,7 +3,7 @@ import prisma from "../lib/db.js";
 import { detectLang, type PublicRequest } from "../middleware/detectLang.js";
 import {
   newsWithLangWhere,
-  PUBLISHED_NEWS_WHERE,
+  VISIBLE_NEWS,
   publishedNewsWhere,
 } from "../services/SEO/publishedContent.service.js";
 import { getPublicMediaUrl } from "../utils/mediaUrls.js";
@@ -154,7 +154,7 @@ router.get("/:id", async (req: PublicRequest, res) => {
       const existingNews = await prisma.aktuality.findFirst({
         where: {
           id,
-          ...PUBLISHED_NEWS_WHERE,
+          ...VISIBLE_NEWS,
         },
         select: {
           id: true,

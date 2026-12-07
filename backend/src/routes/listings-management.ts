@@ -1,11 +1,10 @@
 import { Router } from "express";
-import { requireRole, type AuthRequest } from "../middleware/auth.js";
+import { requireRole } from "../middleware/auth.js";
 import { listingPrintSelect } from "../lib/prismaSelect.js";
 import prisma from "../lib/db.js";
 import { reverseGeocode } from "../utils/reverseGeocode.js";
 import { getSelectedPictogramIds } from "../utils/mapPictogramsHelper.js";
 import { replaceTranslations } from "../utils/saveTranslationsHelper.js";
-
 import { Prisma } from "@prisma/client";
 import { parsePublicId } from "../utils/parsePublicId.js";
 import { createPaginationSchema } from "../utils/createPaginationSchema.js";
@@ -21,297 +20,18 @@ import {
   gallerySchema,
 } from "../validation/listings.schemas.js";
 import { adminListingFiltersSchema } from "../validation/listingFilters.schema.js";
+import {
+  buildListingsWhere,
+  buildListingsOrderBy,
+} from "../services/listings/adminListingFilters.js";
+import { toQueryString } from "../utils/queryHelper.js";
+import { trimOrNull, requireTrimmedString } from "../utils/stringHelpers.js";
+import { LANG_CODE_TO_ID } from "../config/languages.js";
 
 const router = Router();
 router.use(requireRole([1, 3]));
+
 const paginationSchema = createPaginationSchema(500, 500);
-
-const langIdMap: Record<string, number> = {
-  cs: 2,
-  en: 1,
-  sk: 3,
-};
-
-const PROPERTY_TYPE_CODES = new Set([
-  "apartman",
-  "dum",
-  "vila",
-  "garsonka",
-  "pozemek",
-]);
-
-const toQueryString = (value: unknown) => {
-  const rawValue = Array.isArray(value) ? value[0] : value;
-  return typeof rawValue === "string" ? rawValue.trim() : "";
-};
-
-const toNumberFilter = (value: unknown) => {
-  const normalized = toQueryString(value).replace(/\s/g, "");
-  if (!normalized) return undefined;
-
-  const numberValue = Number(normalized);
-  return Number.isSafeInteger(numberValue) &&
-    numberValue >= 0 &&
-    numberValue <= 2147483647
-    ? numberValue
-    : undefined;
-};
-
-const toNumberRangeFilter = (fromValue: unknown, toValue: unknown) => {
-  const from = toNumberFilter(fromValue);
-  const to = toNumberFilter(toValue);
-
-  if (from === undefined && to === undefined) return undefined;
-
-  return {
-    ...(from !== undefined ? { gte: from } : {}),
-    ...(to !== undefined ? { lte: to } : {}),
-  };
-};
-
-const toNumberOrRangeFilter = (
-  exactValue: unknown,
-  fromValue: unknown,
-  toValue: unknown,
-) => {
-  const exact = toNumberFilter(exactValue);
-  return exact ?? toNumberRangeFilter(fromValue, toValue);
-};
-
-const toNumberList = (value: unknown) => {
-  const normalized = toQueryString(value);
-  if (!normalized) return [];
-
-  return normalized
-    .split(",")
-    .map((item) => Number(item))
-    .filter((item) => Number.isInteger(item));
-};
-
-const toStringList = (value: unknown) => {
-  const normalized = toQueryString(value);
-  if (!normalized) return [];
-
-  return normalized
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-};
-
-const containsText = (value: string) => ({
-  contains: value,
-  mode: "insensitive" as const,
-});
-
-const buildSearchWhere = (value: string): Prisma.inzeratyWhereInput[] => {
-  const query = value.trim();
-  if (!query) return [];
-
-  const conditions: Prisma.inzeratyWhereInput[] = [
-    {
-      statusy: {
-        is: {
-          OR: [
-            { kod: containsText(query) },
-            {
-              statusy_preklady: {
-                some: {
-                  jazyky_id: 2,
-                  nazev: containsText(query),
-                },
-              },
-            },
-          ],
-        },
-      },
-    },
-    {
-      typy_nemovitosti: {
-        is: {
-          OR: [
-            { kod: containsText(query) },
-            {
-              typy_nemovitosti_preklady: {
-                some: {
-                  jazyky_id: 2,
-                  nazev: containsText(query),
-                },
-              },
-            },
-          ],
-        },
-      },
-    },
-    {
-      inzeraty_piktogramy: {
-        some: {
-          piktogramy: {
-            is: {
-              OR: [
-                { nazev: containsText(query) },
-                {
-                  piktogramy_preklady: {
-                    some: {
-                      jazyky_id: 2,
-                      nazev: containsText(query),
-                    },
-                  },
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-  ];
-
-  const numberValue = toNumberFilter(query);
-  if (numberValue !== undefined) {
-    conditions.push(
-      { index: numberValue },
-      { cena_v_eur: numberValue },
-      { loznice: numberValue },
-      { koupelny: numberValue },
-      { velikost: numberValue },
-    );
-  }
-
-  return conditions;
-};
-
-const buildListingsWhere = (
-  query: AuthRequest["query"],
-  oblast_prodeje: string,
-) => {
-  const where: Prisma.inzeratyWhereInput = {};
-  const addressFilter: Prisma.adresyWhereInput = {
-    oblast_prodeje: oblast_prodeje,
-  };
-
-  const searchConditions = buildSearchWhere(toQueryString(query.query));
-  if (searchConditions.length > 0) {
-    where.OR = searchConditions;
-  }
-
-  const index = toNumberFilter(query.index);
-  if (index !== undefined) {
-    where.index = index;
-  }
-
-  const statusIds = toNumberList(query.statusIds);
-  if (statusIds.length > 0) {
-    where.statusy_id = { in: statusIds };
-  }
-
-  const typeCodes = toStringList(query.typeCodes).filter((code) =>
-    PROPERTY_TYPE_CODES.has(code),
-  );
-  if (typeCodes.length > 0) {
-    where.typy_nemovitosti = {
-      is: {
-        kod: { in: typeCodes },
-      },
-    };
-  }
-
-  const price = toNumberOrRangeFilter(
-    query.price,
-    query.priceFrom,
-    query.priceTo,
-  );
-  if (price !== undefined) {
-    where.cena_v_eur = price;
-  }
-
-  const size = toNumberRangeFilter(query.sizeFrom, query.sizeTo);
-  if (size !== undefined) {
-    where.velikost = size;
-  }
-
-  const location = toQueryString(query.location);
-  if (location) {
-    addressFilter.lokace = containsText(location);
-  }
-
-  const komplex = toQueryString(query.komplex);
-
-  if (komplex) {
-    addressFilter.komplex = containsText(komplex);
-  }
-
-  where.adresy = {
-    is: addressFilter,
-  };
-
-  const bedrooms = toNumberOrRangeFilter(
-    query.bedrooms,
-    query.bedroomsFrom,
-    query.bedroomsTo,
-  );
-  if (bedrooms !== undefined) {
-    where.loznice = bedrooms;
-  }
-
-  const bathrooms = toNumberOrRangeFilter(
-    query.bathrooms,
-    query.bathroomsFrom,
-    query.bathroomsTo,
-  );
-  if (bathrooms !== undefined) {
-    where.koupelny = bathrooms;
-  }
-
-  const pictogramIds = toNumberList(query.pictogramIds);
-  if (pictogramIds.length > 0) {
-    where.inzeraty_piktogramy = {
-      some: {
-        piktogramy_id: { in: pictogramIds },
-      },
-    };
-  }
-
-  return where;
-};
-
-const buildListingsOrderBy = (
-  sortField: string,
-  sortOrder: string,
-): Prisma.inzeratyOrderByWithRelationInput[] => {
-  const defaultOrder: Prisma.inzeratyOrderByWithRelationInput[] = [
-    { poradi: "desc" },
-    { id: "asc" },
-  ];
-
-  if (sortOrder !== "ascend" && sortOrder !== "descend") {
-    return defaultOrder;
-  }
-
-  const direction: Prisma.SortOrder = sortOrder === "ascend" ? "asc" : "desc";
-
-  switch (sortField) {
-    case "index":
-      return [{ index: direction }, { id: "asc" }];
-
-    case "price":
-      return [{ cena_v_eur: direction }, { id: "asc" }];
-
-    case "size":
-      return [{ velikost: direction }, { id: "asc" }];
-
-    case "location":
-      return [
-        {
-          adresy: {
-            lokace: direction,
-          },
-        },
-        { id: "asc" },
-      ];
-
-    default:
-      return defaultOrder;
-  }
-};
 
 router.get("/filter-options", async (_req, res) => {
   try {
@@ -353,19 +73,6 @@ router.get("/filter-options", async (_req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 });
-export function trimOrNull(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-
-  return value.trim() || null;
-}
-
-export function requireTrimmedString(value: unknown, field: string): string {
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`Missing or invalid field: ${field}`);
-  }
-
-  return value.trim();
-}
 
 router.post("/", validateBody(createListingSchema), async (req, res) => {
   try {
@@ -459,13 +166,8 @@ router.post("/", validateBody(createListingSchema), async (req, res) => {
             })),
           });
         }
-        const languages = {
-          en: 1,
-          cs: 2,
-          sk: 3,
-        };
 
-        for (const [lang, langId] of Object.entries(languages)) {
+        for (const [lang, langId] of Object.entries(LANG_CODE_TO_ID)) {
           const t = values.translations?.[lang];
           if (!t) continue;
           await tx.inzeraty_preklady.create({
@@ -1441,7 +1143,6 @@ router.put("/:id", validateBody(editListingSchema), async (req, res) => {
         tx,
         listingId: id,
         translationsObj: body.translations ?? {},
-        langIdMap,
       });
       return { status: "SUCCESS" } as const;
     });
