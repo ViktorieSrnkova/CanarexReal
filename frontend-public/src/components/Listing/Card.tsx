@@ -29,6 +29,14 @@ type Props = {
 function Card(props: Props) {
   const { lang } = useLang();
   const [loading, setLoading] = useState(false);
+
+  if (!Number.isSafeInteger(props.index) || props.index <= 0) {
+    console.warn("Invalid listing index:", props.index);
+    return null;
+  }
+
+  const listingPath = `/${lang}/listings/${props.index}`;
+
   const handleNavigate = () => {
     setLoading(true);
   };
@@ -41,11 +49,7 @@ function Card(props: Props) {
       : undefined;
   return (
     <div className={`card ${props.status_id === 2 ? "status-2-active" : ""}`}>
-      <Link
-        to={`/${lang}/listings/${props.index}`}
-        className="card-image"
-        onClick={handleNavigate}
-      >
+      <Link to={listingPath} className="card-image" onClick={handleNavigate}>
         {imageUrl && (
           <ShimmerLoader
             key={imageUrl}
@@ -103,10 +107,7 @@ function Card(props: Props) {
       <div className="card-first-row">
         <div className="card-location">
           <img src="/utils/map-pin.svg" alt="map pin" loading="lazy" />
-          <Link
-            to={`/${lang}/listings/${props.index}/#map-scroll`}
-            className="card-loc-link"
-          >
+          <Link to={`${listingPath}#map-scroll`} className="card-loc-link">
             {props.lokace}
           </Link>
         </div>

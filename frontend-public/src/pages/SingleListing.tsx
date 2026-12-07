@@ -324,10 +324,8 @@ function SingleListing() {
     toast.success(t("listing.copied"));
     setTimeout(() => setCopied(false), 300);
   };
-  const lat = detail?.adresy?.lat;
-  const lng = detail?.adresy?.lng;
-
-  if (lat == null || lng == null) return null;
+  const lat = detail.adresy?.lat;
+  const lng = detail.adresy?.lng;
 
   const detContent = detail?.inzeraty_preklady?.[0]?.detaily;
   const content = detail?.inzeraty_preklady?.[0]?.popis;
@@ -490,19 +488,21 @@ function SingleListing() {
                 <img src="/utils/map-pin.svg" alt="map pin" />
                 <p>{formatLocation(detail?.adresy?.cela_adresa, lang)}</p>
               </div>
-              <Suspense
-                fallback={
-                  <div
-                    className="skeleton skeleton-map"
-                    style={{
-                      width: "100%",
-                      height: "20rem",
-                    }}
-                  />
-                }
-              >
-                <Map height="20rem" lat={lat} lng={lng} zoom={12} />
-              </Suspense>
+              {lat != null && lng != null && (
+                <Suspense
+                  fallback={
+                    <div
+                      className="skeleton skeleton-map"
+                      style={{
+                        width: "100%",
+                        height: "20rem",
+                      }}
+                    />
+                  }
+                >
+                  <Map height="20rem" lat={lat} lng={lng} zoom={12} />
+                </Suspense>
+              )}
             </div>
             <div className="details-wrapper">
               <h3>{t("listing.detail")}</h3>

@@ -32,13 +32,13 @@ function meta(
   key: string,
   value: string,
 ): string {
-  return `<meta ${attribute}="${escapeHtml(key)}" content="${escapeHtml(value)}" data-rh="true" />`;
+  return `<meta ${attribute}="${escapeHtml(key)}" content="${escapeHtml(value)}"  />`;
 }
 
 function buildHead(metadata: PageMetadata): string {
   const tags: string[] = [];
 
-  tags.push(`<title>${escapeHtml(metadata.title)}</title>`);
+  tags.push(`<title  >${escapeHtml(metadata.title)}</title>`);
 
   if (metadata.preloadImage) {
     tags.push(
@@ -55,7 +55,7 @@ function buildHead(metadata: PageMetadata): string {
 
   if (!metadata.noindex && metadata.canonical) {
     tags.push(
-      `<link rel="canonical" href="${escapeHtml(metadata.canonical)}" data-rh="true" />`,
+      `<link rel="canonical" href="${escapeHtml(metadata.canonical)}"   />`,
     );
   }
 
@@ -64,7 +64,7 @@ function buildHead(metadata: PageMetadata): string {
       const url = new URL(alternate.path, BASE_URL).href;
 
       tags.push(
-        `<link rel="alternate" hreflang="${escapeHtml(alternate.lang)}" href="${escapeHtml(url)}" data-rh="true" />`,
+        `<link rel="alternate" hreflang="${escapeHtml(alternate.lang)}" href="${escapeHtml(url)}"   />`,
       );
     }
 
@@ -76,7 +76,7 @@ function buildHead(metadata: PageMetadata): string {
       const url = new URL(czechAlternate.path, BASE_URL).href;
 
       tags.push(
-        `<link rel="alternate" hreflang="x-default" href="${escapeHtml(url)}" data-rh="true" />`,
+        `<link rel="alternate" hreflang="x-default" href="${escapeHtml(url)}"   />`,
       );
     }
 
@@ -113,7 +113,7 @@ function buildHead(metadata: PageMetadata): string {
   }
   if (!metadata.noindex && metadata.jsonLd) {
     tags.push(
-      `<script id="page-json-ld" type="application/ld+json" data-rh="true">${serializeJson(metadata.jsonLd)}</script>`,
+      `<script id="page-json-ld" type="application/ld+json"  >${serializeJson(metadata.jsonLd)}</script>`,
     );
   }
   tags.push(
