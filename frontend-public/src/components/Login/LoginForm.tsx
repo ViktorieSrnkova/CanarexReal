@@ -25,16 +25,16 @@ type Props = {
 import { z } from "zod";
 import Button from "../General/Button";
 
-const loginSchema = z.object({
-  email: z.string().min(1, "Email je povinný").email("Neplatný email"),
-
-  password: z.string().min(1, "Heslo je povinné"),
-});
-
 export default function LoginPage({ onSwitch, onClose }: Props) {
   const t = useT();
   const { login } = useAuth();
-
+  const loginSchema = z.object({
+    email: z
+      .email(t("form.emailErr"))
+      .min(1, t("form.required"))
+      .max(50, t("form.max50")),
+    password: z.string().min(1, t("form.required")),
+  });
   const [form, setForm] = useState<FormState>({
     email: "",
     password: "",
@@ -119,6 +119,7 @@ export default function LoginPage({ onSwitch, onClose }: Props) {
           <input
             type="email"
             name="email"
+            autoComplete="username"
             value={form.email}
             onChange={handleChange}
           />
@@ -131,6 +132,7 @@ export default function LoginPage({ onSwitch, onClose }: Props) {
             <input
               type={showPassword ? "text" : "password"}
               name="password"
+              autoComplete="current-password"
               value={form.password}
               onChange={handleChange}
             />

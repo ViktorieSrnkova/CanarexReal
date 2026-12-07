@@ -3,7 +3,7 @@ import { api } from "../../api/axios";
 import { useT } from "../../i18n";
 import type { AuthMode } from "./AuthModal";
 import Button from "../General/Button";
-
+import { z } from "zod";
 type Props = {
   onSwitch: (mode: AuthMode) => void;
 };
@@ -14,7 +14,9 @@ type FormState = {
 
 function ForgotPasswordForm({ onSwitch }: Props) {
   const t = useT();
-
+  const forgotPasswordSchema = z.object({
+    email: z.email(t("form.emailErr")).min(1, t("form.required")).max(50),
+  });
   const [form, setForm] = useState<FormState>({
     email: "",
   });
@@ -35,13 +37,21 @@ function ForgotPasswordForm({ onSwitch }: Props) {
 
     if (loading) return;
 
-    setLoading(true);
     setError(null);
     setSuccess(null);
 
+    const result = forgotPasswordSchema.safeParse(form);
+
+    if (!result.success) {
+      setError(t("form.emailErr"));
+      return;
+    }
+
+    setLoading(true);
+
     try {
       await api.post("/auth/forgot-password", {
-        email: form.email,
+        email: result.data.email,
       });
 
       setSuccess(t("forgot.success"));
@@ -58,16 +68,18 @@ function ForgotPasswordForm({ onSwitch }: Props) {
     <div className="login-card">
       <h2> {t("forgot.title")}</h2>
 
-      <form onSubmit={handleSubmit} className="login-form">
+      <form onSubmit={handleSubmit} className="login-form" noValidate>
         <label>
           {t("forgot.email")}
           <input
             type="email"
             name="email"
+            maxLength={50}
             value={form.email}
             onChange={handleChange}
             placeholder={t("forgot.email")}
             required
+            autoComplete="username"
           />
         </label>
 

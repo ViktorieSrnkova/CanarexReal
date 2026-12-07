@@ -18,7 +18,7 @@ const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await api.post("/login", {
-        email: values.username,
+        email: values.username?.trim(),
         password: values.password,
       });
       const token = res.data.accessToken;
@@ -62,20 +62,31 @@ const LoginPage: React.FC = () => {
           name="login"
           style={{ maxWidth: 400, margin: "0 auto" }}
           onFinish={onFinish}
-          autoComplete="off"
         >
           <Form.Item<FieldType>
             layout="vertical"
             label="E-mail:"
             name="username"
             rules={[
-              { required: true, message: "Zadejte svůj přihlašovací e-mail!" },
+              {
+                required: true,
+                message: "Zadejte svůj přihlašovací e-mail!",
+              },
+              {
+                type: "email",
+                message: "Zadejte platný e-mail!",
+              },
+              {
+                max: 50,
+                message: "E-mail může mít maximálně 50 znaků.",
+              },
             ]}
           >
             <Input
               prefix={<UserOutlined />}
               placeholder="E-mail"
               style={{ fontSize: "16px" }}
+              autoComplete="username"
             />
           </Form.Item>
 
@@ -90,10 +101,16 @@ const LoginPage: React.FC = () => {
               type="password"
               placeholder="Heslo"
               style={{ fontSize: "16px" }}
+              autoComplete="current-password"
             />
           </Form.Item>
           <Form.Item label={null}>
-            <Button type="primary" htmlType="submit">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={loading}
+              disabled={loading}
+            >
               Přihlásit se
             </Button>
           </Form.Item>

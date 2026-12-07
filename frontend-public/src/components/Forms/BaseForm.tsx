@@ -2,24 +2,25 @@ import React, { useEffect, useState, useId } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { isValidPhoneNumber, parsePhoneNumber } from "libphonenumber-js";
+import {
+  isValidPhoneNumber,
+  parsePhoneNumberFromString,
+} from "libphonenumber-js";
 import { useT } from "../../i18n";
 import "../../styles/forms/baseForm.css";
 import Button from "../General/Button";
-import type { ContactFormValues, InqueryFormValues } from "../../types/forms";
 import { createForm } from "../../api/forms";
 import { useLang } from "../../hooks/i18n/useLang";
 import InqueryFormPartRHF from "./InqueryFormPartRHF";
 import { useAuth } from "../../Auth/authStore";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
+import { buildFullPhone, normalizePhonePrefix } from "../../utils/phone";
 
 type Props =
   | { from: number; what: 1 }
   | { from: number; what: 2; index: number }
   | { from: number; what: 3 };
-
-type FormValues = ContactFormValues & Partial<InqueryFormValues>;
 
 export default function ContactForm(props: Props): React.ReactElement {
   const t = useT();
@@ -38,70 +39,116 @@ export default function ContactForm(props: Props): React.ReactElement {
   >("idle");
   const [submitMessage, setSubmitMessage] = useState("");
 
-  const getSchema = (what: number) => {
-    const base = z
-      .object({
-        name: z.string().min(1, t("form.required")),
-        surname: z.string().min(1, t("form.required")),
-        email: z.email(t("form.emailErr")),
-        phonePrefix: z.string().min(1, t("form.required")),
-        phone: z.string().min(1, t("form.required")),
-        message: z.string().min(1, t("form.required")),
-        gdpr: z.boolean().refine((val) => val === true, {
-          message: t("form.required"),
-        }),
-        newsletter: z.boolean(),
-      })
-      .superRefine((data, ctx) => {
-        const fullPhone = `${data.phonePrefix}${data.phone}`;
+  const schema = z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, t("form.required"))
+        .max(100, t("form.max100")),
 
-        if (!isValidPhoneNumber(fullPhone)) {
-          ctx.addIssue({
-            path: ["phone"],
-            code: "custom",
-            message: t("form.phoneErr"),
-          });
-        }
-      });
+      surname: z
+        .string()
+        .trim()
+        .min(1, t("form.required"))
+        .max(100, t("form.max100")),
 
-    const inquiry = z
-      .object({
-        priceFrom: z.number().optional(),
-        priceTo: z.number().optional(),
-        sizeFrom: z.number().optional(),
-        sizeTo: z.number().optional(),
-        type: z.array(z.number()).optional(),
-        bathrooms: z.array(z.number()).optional(),
-        bedrooms: z.array(z.number()).optional(),
-        arrivalMode: z.enum(["date", "unknown"]),
-        arrival: z.date().optional(),
-      })
-      .superRefine((data, ctx) => {
-        if (!data.arrivalMode) {
-          ctx.addIssue({
-            path: ["arrivalMode"],
-            code: "custom",
-            message: t("form.checkErr"),
-          });
-          return;
-        }
+      email: z.email(t("form.emailErr")).max(50, t("form.max50")),
 
-        if (data.arrivalMode === "date" && !data.arrival) {
-          ctx.addIssue({
-            path: ["arrival"],
-            code: "custom",
-            message: t("form.dateErr"),
-          });
-        }
-      });
+      phonePrefix: z
+        .string()
+        .trim()
+        .min(1, t("form.required"))
+        .transform(normalizePhonePrefix)
+        .pipe(z.string().regex(/^\+[1-9]\d{0,2}$/, t("form.phoneErr"))),
+      phone: z.string().min(1, t("form.required")).max(20, t("form.max20")),
 
-    if (what === 3) {
-      return base.extend(inquiry.shape);
-    }
+      message: z.string().trim().min(1, t("form.required")).max(10000),
 
-    return base;
-  };
-  const schema = getSchema(props.what);
+      gdpr: z.boolean().refine((val) => val === true, {
+        message: t("form.required"),
+      }),
+
+      newsletter: z.boolean(),
+      website: z.string().optional(),
+
+      priceFrom: z.number().optional(),
+      priceTo: z.number().optional(),
+      sizeFrom: z.number().optional(),
+      sizeTo: z.number().optional(),
+
+      type: z.array(z.number()).optional(),
+      bathrooms: z.array(z.number()).optional(),
+      bedrooms: z.array(z.number()).optional(),
+
+      arrivalMode: z.enum(["date", "unknown"]).optional(),
+      arrival: z.date().nullish(),
+    })
+    .superRefine((data, ctx) => {
+      const fullPhone = buildFullPhone(data.phonePrefix, data.phone);
+
+      if (!isValidPhoneNumber(fullPhone)) {
+        ctx.addIssue({
+          path: ["phone"],
+          code: "custom",
+          message: t("form.phoneErr"),
+        });
+      }
+
+      if (fullPhone.length > 20) {
+        ctx.addIssue({
+          path: ["phone"],
+          code: "custom",
+          message: t("form.phoneErr"),
+        });
+      }
+
+      if (props.what !== 3) {
+        return;
+      }
+
+      if (!data.arrivalMode) {
+        ctx.addIssue({
+          path: ["arrivalMode"],
+          code: "custom",
+          message: t("form.checkErr"),
+        });
+      }
+
+      if (data.arrivalMode === "date" && !data.arrival) {
+        ctx.addIssue({
+          path: ["arrival"],
+          code: "custom",
+          message: t("form.dateErr"),
+        });
+      }
+
+      if (
+        data.priceFrom !== undefined &&
+        data.priceTo !== undefined &&
+        data.priceFrom > data.priceTo
+      ) {
+        ctx.addIssue({
+          path: ["priceTo"],
+          code: "custom",
+          message: "Invalid price range",
+        });
+      }
+
+      if (
+        data.sizeFrom !== undefined &&
+        data.sizeTo !== undefined &&
+        data.sizeFrom > data.sizeTo
+      ) {
+        ctx.addIssue({
+          path: ["sizeTo"],
+          code: "custom",
+          message: "Invalid size range",
+        });
+      }
+    });
+
+  type FormValues = z.infer<typeof schema>;
 
   const methods = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -114,21 +161,50 @@ export default function ContactForm(props: Props): React.ReactElement {
       sizeFrom: 0,
       sizeTo: 5000,
       newsletter: false,
+      gdpr: false,
+      website: "",
     },
   });
 
-  const onSubmit = async (data: ContactFormValues): Promise<void> => {
+  const onSubmit = async (data: FormValues): Promise<void> => {
     try {
       setSubmitStatus("idle");
 
+      const {
+        priceFrom,
+        priceTo,
+        sizeFrom,
+        sizeTo,
+        type,
+        bedrooms,
+        bathrooms,
+        arrivalMode,
+        arrival,
+        ...contactData
+      } = data;
+
       const payload = {
-        ...data,
-        fullPhone: `${data.phonePrefix}${data.phone}`,
+        ...contactData,
+        fullPhone: buildFullPhone(data.phonePrefix, data.phone),
         from: props.from,
         what: props.what,
-        ...(props.what === 2 ? { index: props.index } : {}),
-      };
 
+        ...(props.what === 2 ? { index: props.index } : {}),
+
+        ...(props.what === 3
+          ? {
+              priceFrom,
+              priceTo,
+              sizeFrom,
+              sizeTo,
+              type,
+              bedrooms,
+              bathrooms,
+              arrivalMode,
+              arrival,
+            }
+          : {}),
+      };
       await createForm(payload);
 
       setSubmitStatus("success");
@@ -187,14 +263,19 @@ export default function ContactForm(props: Props): React.ReactElement {
   const fillFromProfile = () => {
     if (!rich) return;
 
-    console.log(rich.jmeno, rich.prijmeni, rich.email, rich.telefon);
-
     setValue("name", rich.jmeno);
     setValue("surname", rich.prijmeni ?? "");
     setValue("email", rich.email);
-    const phone = parsePhoneNumber(rich.telefon);
-    const fixedPhone = phone?.nationalNumber ?? "";
-    setValue("phone", fixedPhone);
+
+    if (rich.telefon) {
+      const phone = parsePhoneNumberFromString(rich.telefon);
+
+      if (phone?.isValid()) {
+        setValue("phonePrefix", `+${phone.countryCallingCode}`);
+
+        setValue("phone", phone.nationalNumber);
+      }
+    }
   };
   const showPrefill =
     rich &&
@@ -273,8 +354,17 @@ export default function ContactForm(props: Props): React.ReactElement {
 
               <div id={phoneId} className="phone-row">
                 <input
+                  type="tel"
                   autoComplete="tel-country-code"
-                  {...register("phonePrefix")}
+                  {...register("phonePrefix", {
+                    onBlur: (e) => {
+                      setValue(
+                        "phonePrefix",
+                        normalizePhonePrefix(e.target.value),
+                        { shouldValidate: true },
+                      );
+                    },
+                  })}
                   placeholder="+420"
                   className={
                     errors.phonePrefix
@@ -284,7 +374,7 @@ export default function ContactForm(props: Props): React.ReactElement {
                 />
 
                 <input
-                  autoComplete="tel"
+                  autoComplete="tel-national"
                   {...register("phone")}
                   placeholder="123 456 789"
                   type="tel"

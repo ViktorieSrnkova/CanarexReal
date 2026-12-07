@@ -109,6 +109,10 @@ export const en = {
     cancelNewsletter: "I no longer want to receive current properties",
     newsletterLog:
       " To receive current properties, use your registered email address:",
+    max100: "Maximum 100 characters allowed",
+    max50: "Maximum 50 characters allowed",
+    max20: "Maximum 20 characters allowed",
+    pwdLength: "Password must be at least 6 characters long",
   },
   property_type: {
     vila: "Villa",

@@ -48,7 +48,7 @@ const passwordSchema = (t: ReturnType<typeof useT>) =>
     .object({
       currentPassword: z.string().min(1, t("usrSettings.currPwd")),
 
-      newPassword: z.string().min(8, t("usrSettings.validPwd")).max(100),
+      newPassword: z.string().min(6, t("usrSettings.validPwd")).max(100),
 
       confirmPassword: z.string(),
     })

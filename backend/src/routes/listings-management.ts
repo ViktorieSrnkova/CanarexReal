@@ -7,10 +7,24 @@ import { getSelectedPictogramIds } from "../utils/mapPictogramsHelper.js";
 import { replaceTranslations } from "../utils/saveTranslationsHelper.js";
 
 import { Prisma } from "@prisma/client";
-import { deleteMediaFromR2 } from "../utils/deleteMediaFromR2Helper.js";
+import { parsePublicId } from "../utils/parsePublicId.js";
+import { createPaginationSchema } from "../utils/createPaginationSchema.js";
+import {
+  orderSchema,
+  statusSchema,
+  visibilitySchema,
+} from "../validation/common.schema.js";
+import { validateBody } from "../middleware/validate.js";
+import {
+  createListingSchema,
+  editListingSchema,
+  gallerySchema,
+} from "../validation/listings.schemas.js";
+import { adminListingFiltersSchema } from "../validation/listingFilters.schema.js";
 
 const router = Router();
 router.use(requireRole([1, 3]));
+const paginationSchema = createPaginationSchema(500, 500);
 
 const langIdMap: Record<string, number> = {
   cs: 2,
@@ -25,6 +39,7 @@ const PROPERTY_TYPE_CODES = new Set([
   "garsonka",
   "pozemek",
 ]);
+
 const toQueryString = (value: unknown) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
   return typeof rawValue === "string" ? rawValue.trim() : "";
@@ -35,7 +50,11 @@ const toNumberFilter = (value: unknown) => {
   if (!normalized) return undefined;
 
   const numberValue = Number(normalized);
-  return Number.isInteger(numberValue) ? numberValue : undefined;
+  return Number.isSafeInteger(numberValue) &&
+    numberValue >= 0 &&
+    numberValue <= 2147483647
+    ? numberValue
+    : undefined;
 };
 
 const toNumberRangeFilter = (fromValue: unknown, toValue: unknown) => {
@@ -253,17 +272,16 @@ const buildListingsWhere = (
 
   return where;
 };
+
 const buildListingsOrderBy = (
   sortField: string,
   sortOrder: string,
 ): Prisma.inzeratyOrderByWithRelationInput[] => {
-  // Výchozí manuální pořadí inzerátů
   const defaultOrder: Prisma.inzeratyOrderByWithRelationInput[] = [
     { poradi: "desc" },
     { id: "asc" },
   ];
 
-  // Pokud není vybrané řazení, zachováme původní pořadí
   if (sortOrder !== "ascend" && sortOrder !== "descend") {
     return defaultOrder;
   }
@@ -294,6 +312,7 @@ const buildListingsOrderBy = (
       return defaultOrder;
   }
 };
+
 router.get("/filter-options", async (_req, res) => {
   try {
     const pictograms = await prisma.piktogramy.findMany({
@@ -331,9 +350,7 @@ router.get("/filter-options", async (_req, res) => {
     return res.json({ pictograms: options });
   } catch (err) {
     console.error("listing filter options error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    return res.status(500).json({ message: "Internal server error" });
   }
 });
 export function trimOrNull(value: unknown): string | null {
@@ -350,7 +367,7 @@ export function requireTrimmedString(value: unknown, field: string): string {
   return value.trim();
 }
 
-router.post("/", async (req, res) => {
+router.post("/", validateBody(createListingSchema), async (req, res) => {
   try {
     const values = req.body;
 
@@ -397,7 +414,7 @@ router.post("/", async (req, res) => {
           },
         });
 
-        const nextOrder = (maxOrder._max.poradi ?? -1) + 1;
+        const nextOrder = (maxOrder._max.poradi ?? 0) + 1;
 
         const ad = await tx.inzeraty.create({
           data: {
@@ -464,11 +481,31 @@ router.post("/", async (req, res) => {
 
         const media = values.media;
 
-        if (!Array.isArray(media) || media.length === 0) {
-          throw new Error("At least one media item is required");
-        }
-
         for (const item of media) {
+          const uploadedMedia = await tx.obrazky.findFirst({
+            where: {
+              id: item.id,
+              docasne: true,
+              inzeraty_id: null,
+              aktuality_id: null,
+            },
+            select: {
+              id: true,
+              mime_typ: true,
+            },
+          });
+
+          if (!uploadedMedia) {
+            throw new Error("INVALID_MEDIA");
+          }
+
+          if (
+            item.order === 0 &&
+            !uploadedMedia.mime_typ?.startsWith("image/")
+          ) {
+            throw new Error("INVALID_MAIN_IMAGE");
+          }
+
           await tx.obrazky.update({
             where: {
               id: item.id,
@@ -489,16 +526,40 @@ router.post("/", async (req, res) => {
     );
     return res.json({ success: true, data: result });
   } catch (err) {
-    console.error("listings post error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    if (
+      err instanceof Error &&
+      ["INVALID_MEDIA", "INVALID_MAIN_IMAGE"].includes(err.message)
+    ) {
+      return res.status(400).json({
+        code: err.message,
+      });
+    }
+    console.error("Add listing error:", err);
+    return res.status(500).json({ message: "Add listing error" });
   }
 });
+
 router.get("/", async (req, res) => {
   try {
-    const page = Number(req.query.page ?? 1);
-    const limit = Number(req.query.limit ?? 200);
+    const filters = adminListingFiltersSchema.safeParse(req.query);
+
+    if (!filters.success) {
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        errors: filters.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+    }
+    const parsed = paginationSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Invalid pagination",
+      });
+    }
+    const { page, limit } = parsed.data;
     const skip = (page - 1) * limit;
     const oblastProdeje = toQueryString(req.query.oblast_prodeje);
     const sortField = toQueryString(req.query.sortField);
@@ -526,7 +587,7 @@ router.get("/", async (req, res) => {
         velikost: true,
         reprezentativni: true,
         datum_vytvoreni: true,
-
+        poradi: true,
         adresy: {
           select: {
             lokace: true,
@@ -620,10 +681,8 @@ router.get("/", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("listings get error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    console.error("Get Listings error:", err);
+    return res.status(500).json({ message: "Get Listings error" });
   }
 });
 
@@ -658,15 +717,317 @@ router.get("/index-search", async (req, res) => {
     res.json({ listings });
   } catch (err) {
     console.error("Listing index search error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
+  try {
+    const { listingId, existingImages, newImages, removedImageIds } = req.body;
+
+    await prisma.$transaction(async (tx) => {
+      const listing = await tx.inzeraty.findUnique({
+        where: {
+          id: listingId,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!listing) {
+        throw new Error("LISTING_NOT_FOUND");
+      }
+
+      const currentGallery = await tx.obrazky.findMany({
+        where: {
+          inzeraty_id: listingId,
+        },
+        select: {
+          id: true,
+          klic_uloziste: true,
+          mime_typ: true,
+        },
+      });
+
+      const submittedExistingIds = new Set<number>([
+        ...existingImages.map((image: { id: number }) => image.id),
+        ...removedImageIds,
+      ]);
+
+      if (
+        currentGallery.length !== submittedExistingIds.size ||
+        currentGallery.some((image) => !submittedExistingIds.has(image.id))
+      ) {
+        throw new Error("INVALID_GALLERY_STATE");
+      }
+
+      if (removedImageIds.length > 0) {
+        await tx.obrazky.updateMany({
+          where: {
+            id: {
+              in: removedImageIds,
+            },
+            inzeraty_id: listingId,
+          },
+          data: {
+            inzeraty_id: null,
+            poradi: null,
+            docasne: true,
+          },
+        });
+      }
+
+      // Aktualizace existujících obrázků
+      for (const image of existingImages) {
+        const existingImage = currentGallery.find(
+          (item) => item.id === image.id,
+        );
+
+        if (!existingImage) {
+          throw new Error("INVALID_EXISTING_IMAGE");
+        }
+
+        // Hlavní médium musí být obrázek
+        if (
+          image.order === 0 &&
+          !(existingImage.mime_typ ?? "image/webp").startsWith("image/")
+        ) {
+          throw new Error("INVALID_MAIN_IMAGE");
+        }
+
+        await tx.obrazky.update({
+          where: {
+            id: image.id,
+          },
+          data: {
+            poradi: image.order,
+          },
+        });
+
+        // Aktualizace alternativních textů
+        for (const alt of image.alts) {
+          await tx.obrazky_preklady.upsert({
+            where: {
+              jazyky_id_obrazky_id: {
+                jazyky_id: alt.lang,
+                obrazky_id: image.id,
+              },
+            },
+            update: {
+              alt_text: alt.text,
+            },
+            create: {
+              jazyky_id: alt.lang,
+              obrazky_id: image.id,
+              alt_text: alt.text,
+            },
+          });
+        }
+      }
+
+      // Přiřazení nových médií
+      for (const image of newImages) {
+        const uploadedImage = await tx.obrazky.findFirst({
+          where: {
+            id: image.id,
+            inzeraty_id: null,
+            aktuality_id: null,
+            docasne: true,
+          },
+          select: {
+            id: true,
+            mime_typ: true,
+          },
+        });
+
+        if (!uploadedImage) {
+          throw new Error("INVALID_NEW_IMAGE");
+        }
+
+        // Hlavní médium nesmí být video
+        if (
+          image.order === 0 &&
+          !uploadedImage.mime_typ?.startsWith("image/")
+        ) {
+          throw new Error("INVALID_MAIN_IMAGE");
+        }
+
+        const result = await tx.obrazky.updateMany({
+          where: {
+            id: image.id,
+            inzeraty_id: null,
+            aktuality_id: null,
+            docasne: true,
+          },
+          data: {
+            inzeraty_id: listingId,
+            poradi: image.order,
+            docasne: false,
+          },
+        });
+
+        if (result.count !== 1) {
+          throw new Error("INVALID_NEW_IMAGE");
+        }
+
+        // Uložení alternativních textů
+        for (const alt of image.alts) {
+          await tx.obrazky_preklady.upsert({
+            where: {
+              jazyky_id_obrazky_id: {
+                jazyky_id: alt.lang,
+                obrazky_id: image.id,
+              },
+            },
+            update: {
+              alt_text: alt.text,
+            },
+            create: {
+              jazyky_id: alt.lang,
+              obrazky_id: image.id,
+              alt_text: alt.text,
+            },
+          });
+        }
+      }
+    });
+
+    return res.json({
+      success: true,
+    });
+  } catch (err) {
+    if (err instanceof Error) {
+      if (err.message === "LISTING_NOT_FOUND") {
+        return res.status(404).json({
+          message: "Listing not found",
+        });
+      }
+
+      if (
+        [
+          "INVALID_GALLERY_STATE",
+          "INVALID_EXISTING_IMAGE",
+          "INVALID_NEW_IMAGE",
+          "INVALID_MAIN_IMAGE",
+        ].includes(err.message)
+      ) {
+        return res.status(400).json({
+          code: err.message,
+          message: "Invalid gallery media",
+        });
+      }
+    }
+
+    console.error("Edit gallery error:", err);
+
+    return res.status(500).json({
+      message: "Edit gallery error",
+    });
+  }
+});
+
+router.patch("/order", validateBody(orderSchema), async (req, res) => {
+  try {
+    const { listingId, to } = req.body;
+
+    await prisma.$transaction(async (tx) => {
+      const listing = await tx.inzeraty.findUnique({
+        where: {
+          id: listingId,
+        },
+        select: {
+          poradi: true,
+        },
+      });
+
+      if (!listing) {
+        throw new Error("LISTING_NOT_FOUND");
+      }
+
+      const count = await tx.inzeraty.count();
+
+      if (to > count) {
+        throw new Error("INVALID_ORDER");
+      }
+
+      const from = listing.poradi;
+
+      if (from === to) {
+        return;
+      }
+
+      if (from < to) {
+        await tx.inzeraty.updateMany({
+          where: {
+            poradi: {
+              gt: from,
+              lte: to,
+            },
+          },
+          data: {
+            poradi: {
+              decrement: 1,
+            },
+          },
+        });
+      } else {
+        await tx.inzeraty.updateMany({
+          where: {
+            poradi: {
+              gte: to,
+              lt: from,
+            },
+          },
+          data: {
+            poradi: {
+              increment: 1,
+            },
+          },
+        });
+      }
+
+      await tx.inzeraty.update({
+        where: {
+          id: listingId,
+        },
+        data: {
+          poradi: to,
+        },
+      });
+    });
+
+    return res.json({
+      success: true,
+    });
+  } catch (err) {
+    if (err instanceof Error) {
+      if (err.message === "LISTING_NOT_FOUND") {
+        return res.status(404).json({
+          message: "Listing not found",
+        });
+      }
+
+      if (err.message === "INVALID_ORDER") {
+        return res.status(400).json({
+          message: "Invalid target position",
+        });
+      }
+    }
+
+    console.error("listing order patch error:", err);
+
+    return res.status(500).json({
+      message: "Listing reorder error",
+    });
   }
 });
 
 router.get("/:id", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePublicId(req.params.id);
 
-    if (!id) {
+    if (id === null) {
       return res.status(400).json({ message: "Invalid ID" });
     }
 
@@ -739,20 +1100,18 @@ router.get("/:id", async (req, res) => {
     return res.json(listing);
   } catch (err) {
     console.error("listing detail error:", err);
-    res.status(500).json({
+    return res.status(500).json({
       message: "Internal server error",
-      error: String(err),
     });
   }
 });
 
 router.get("/print/:id", async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    if (isNaN(id)) {
-      return res.status(400).json({
-        message: "Invalid listing ID",
-      });
+    const id = parsePublicId(req.params.id);
+
+    if (id === null) {
+      return res.status(400).json({ message: "Invalid ID" });
     }
 
     const listing = await prisma.inzeraty.findFirst({
@@ -820,18 +1179,18 @@ router.get("/print/:id", async (req, res) => {
       inzeraty_piktogramy: sortedPictograms,
     };
 
-    res.json({ listing: response });
+    return res.json({ listing: response });
   } catch (err) {
     console.error("Listing detail error:", err);
-    res.status(500).json({ message: "Internal server error printing" });
+    return res.status(500).json({ message: "Internal server error printing" });
   }
 });
 
 router.get("/:id/gallery", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePublicId(req.params.id);
 
-    if (!id) {
+    if (id === null) {
       return res.status(400).json({ message: "Invalid ID" });
     }
 
@@ -868,15 +1227,18 @@ router.get("/:id/gallery", async (req, res) => {
 
     return res.status(500).json({
       message: "Internal server error",
-      error: String(err),
     });
   }
 });
 
-router.patch("/:id/status", async (req, res) => {
+router.patch("/:id/status", validateBody(statusSchema), async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    const { statusId } = req.body;
+    const id = parsePublicId(req.params.id);
+
+    if (id === null) {
+      return res.status(400).json({ message: "Invalid ID" });
+    }
+    const statusId = req.body.statusId;
 
     await prisma.inzeraty.update({
       where: { id },
@@ -887,56 +1249,46 @@ router.patch("/:id/status", async (req, res) => {
 
     return res.json({ success: true });
   } catch (err) {
-    console.error("status patch error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("Status patch error:", err);
+    return res.status(500).json({ message: "Status patch error" });
   }
 });
-router.patch("/:id/visibility", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    const { value } = req.body;
 
-    if (typeof value !== "boolean") {
-      return res.status(400).json({ error: "Invalid value" });
+router.patch(
+  "/:id/visibility",
+  validateBody(visibilitySchema),
+  async (req, res) => {
+    try {
+      const id = parsePublicId(req.params.id);
+
+      if (id === null) {
+        return res.status(400).json({ message: "Invalid ID" });
+      }
+      const { value } = req.body;
+
+      await prisma.inzeraty.update({
+        where: { id },
+        data: {
+          reprezentativni: value,
+        },
+      });
+
+      return res.json({ success: true });
+    } catch (err) {
+      console.error("visibility patch error:", err);
+      return res.status(500).json({ message: "Internal server error" });
     }
+  },
+);
 
-    await prisma.inzeraty.update({
-      where: { id },
-      data: {
-        reprezentativni: value,
-      },
-    });
-
-    return res.json({ success: true });
-  } catch (err) {
-    console.error("visibility patch error:", err);
-    res.status(500).json({ message: "Internal server error" });
-  }
-});
 router.delete("/:id", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePublicId(req.params.id);
 
-    if (!Number.isInteger(id)) {
-      return res.status(400).json({ error: "Invalid id" });
-    }
-
-    const images = await prisma.obrazky.findMany({
-      where: {
-        inzeraty_id: id,
-      },
-      select: {
-        id: true,
-        klic_uloziste: true,
-      },
-    });
-
-    const storageKeys = images
-      .map((image) => image.klic_uloziste)
-      .filter((key): key is string => Boolean(key));
-
-    if (storageKeys.length > 0) {
-      await deleteMediaFromR2(storageKeys);
+    if (id === null) {
+      return res.status(400).json({
+        message: "Invalid ID",
+      });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -951,13 +1303,25 @@ router.delete("/:id", async (req, res) => {
         throw new Error("LISTING_NOT_FOUND");
       }
 
-      console.log("DELETING PORADI:", listing.poradi);
+      // Odpojení médií a označení pro cron cleanup
+      await tx.obrazky.updateMany({
+        where: {
+          inzeraty_id: id,
+        },
+        data: {
+          inzeraty_id: null,
+          docasne: true,
+          poradi: null,
+        },
+      });
 
+      // Odstranění nemovitosti
       await tx.inzeraty.delete({
         where: { id },
       });
 
-      const result = await tx.inzeraty.updateMany({
+      // Aktualizace pořadí zbývajících nemovitostí
+      await tx.inzeraty.updateMany({
         where: {
           poradi: {
             gt: listing.poradi,
@@ -969,21 +1333,17 @@ router.delete("/:id", async (req, res) => {
           },
         },
       });
-
-      console.log("UPDATED:", result.count);
     });
-
-    console.log(
-      `🗑️ Deleted listing ${id} and ${storageKeys.length} R2 objects`,
-    );
 
     return res.json({ success: true });
   } catch (err) {
     if (err instanceof Error && err.message === "LISTING_NOT_FOUND") {
-      return res.status(404).json({ message: "Listing not found" });
+      return res.status(404).json({
+        message: "Listing not found",
+      });
     }
 
-    console.error("listing delete error:", err);
+    console.error("Listing delete error:", err);
 
     return res.status(500).json({
       message: "Internal server error",
@@ -991,12 +1351,12 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", validateBody(editListingSchema), async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = parsePublicId(req.params.id);
 
-    if (!Number.isInteger(id)) {
-      return res.status(400).json({ error: "Invalid id" });
+    if (id === null) {
+      return res.status(400).json({ message: "Invalid ID" });
     }
 
     const body = req.body;
@@ -1101,174 +1461,29 @@ router.put("/:id", async (req, res) => {
 
     return res.json({ success: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to update listing" });
-  }
-});
-
-router.put("/gallery/save", async (req, res) => {
-  try {
-    const { listingId, existingImages, newImages, removedImageIds } = req.body;
-
-    if (!Number.isInteger(listingId)) {
-      return res.status(400).json({
-        message: "Invalid listing id",
-      });
-    }
-
-    if (!Array.isArray(existingImages)) {
-      return res.status(400).json({
-        message: "Invalid existing images",
-      });
-    }
-
-    if (!Array.isArray(newImages)) {
-      return res.status(400).json({
-        message: "Invalid new images",
-      });
-    }
-
-    if (!Array.isArray(removedImageIds)) {
-      return res.status(400).json({
-        message: "Invalid removed image ids",
-      });
-    }
-
-    const removedImages = await prisma.obrazky.findMany({
-      where: {
-        id: {
-          in: removedImageIds,
-        },
-        inzeraty_id: listingId,
-      },
-      select: {
-        id: true,
-        klic_uloziste: true,
-      },
-    });
-
-    const removedStorageKeys = removedImages
-      .map((image) => image.klic_uloziste)
-      .filter((key): key is string => Boolean(key));
-
-    await prisma.$transaction(async (tx) => {
-      if (removedImageIds.length > 0) {
-        await tx.obrazky.deleteMany({
-          where: {
-            id: {
-              in: removedImageIds,
-            },
-            inzeraty_id: listingId,
-          },
-        });
-      }
-
-      for (const image of existingImages) {
-        const existingImage = await tx.obrazky.findFirst({
-          where: {
-            id: image.id,
-            inzeraty_id: listingId,
-          },
-        });
-
-        if (!existingImage) {
-          throw new Error(`Invalid existing image id: ${image.id}`);
-        }
-
-        await tx.obrazky.update({
-          where: {
-            id: image.id,
-          },
-          data: {
-            poradi: image.order,
-          },
-        });
-
-        for (const alt of image.alts) {
-          await tx.obrazky_preklady.upsert({
-            where: {
-              jazyky_id_obrazky_id: {
-                jazyky_id: alt.lang,
-                obrazky_id: image.id,
-              },
-            },
-            update: {
-              alt_text: alt.text,
-            },
-            create: {
-              jazyky_id: alt.lang,
-              obrazky_id: image.id,
-              alt_text: alt.text,
-            },
-          });
-        }
-      }
-
-      for (const image of newImages) {
-        const uploadedImage = await tx.obrazky.findFirst({
-          where: {
-            id: image.id,
-            inzeraty_id: null,
-            docasne: true,
-          },
-        });
-
-        if (!uploadedImage) {
-          throw new Error(`Invalid new image id: ${image.id}`);
-        }
-
-        await tx.obrazky.update({
-          where: {
-            id: image.id,
-          },
-          data: {
-            inzeraty_id: listingId,
-            poradi: image.order,
-            docasne: false,
-          },
-        });
-
-        for (const alt of image.alts) {
-          await tx.obrazky_preklady.create({
-            data: {
-              jazyky_id: alt.lang,
-              obrazky_id: image.id,
-              alt_text: alt.text,
-            },
-          });
-        }
-      }
-    });
-
-    if (removedStorageKeys.length > 0) {
-      await deleteMediaFromR2(removedStorageKeys);
-    }
-
-    return res.json({
-      success: true,
-    });
-  } catch (err) {
-    console.error("edit gallery error:", err);
-
-    return res.status(500).json({
-      message: "Internal server error",
-    });
+    console.error("Failed to update listing:", err);
+    return res.status(500).json({ error: "Failed to update listing" });
   }
 });
 
 router.get("/check-index/:index", async (req, res) => {
   try {
-    const index = Number(req.params.index);
+    const index = parsePublicId(req.params.index);
 
-    if (!Number.isInteger(index)) {
-      return res.status(400).json({
-        error: "Invalid index",
-      });
+    if (index === null) {
+      return res.status(400).json({ message: "Invalid index" });
     }
 
-    const excludeId = req.query.excludeId
-      ? Number(req.query.excludeId)
-      : undefined;
+    const excludeId =
+      req.query.excludeId !== undefined
+        ? parsePublicId(req.query.excludeId)
+        : undefined;
+
+    if (excludeId === null) {
+      return res.status(400).json({
+        message: "Invalid excludeId",
+      });
+    }
 
     const existing = await prisma.inzeraty.findFirst({
       where: {
@@ -1285,98 +1500,9 @@ router.get("/check-index/:index", async (req, res) => {
       exists: !!existing,
     });
   } catch (err) {
-    console.error("check index error:", err);
+    console.error("Check index error:", err);
     return res.status(500).json({
-      error: "Internal server error",
-    });
-  }
-});
-
-router.patch("/order", async (req, res) => {
-  try {
-    const { listingId, to } = req.body;
-
-    if (typeof listingId !== "number" || typeof to !== "number" || to < 0) {
-      return res.status(400).json({
-        message: "Invalid request body",
-      });
-    }
-
-    await prisma.$transaction(async (tx) => {
-      const listing = await tx.inzeraty.findUnique({
-        where: {
-          id: listingId,
-        },
-        select: {
-          poradi: true,
-        },
-      });
-
-      if (!listing) {
-        throw new Error("LISTING_NOT_FOUND");
-      }
-
-      const from = listing.poradi;
-
-      if (from === to) {
-        return;
-      }
-
-      if (from < to) {
-        await tx.inzeraty.updateMany({
-          where: {
-            poradi: {
-              gt: from,
-              lte: to,
-            },
-          },
-          data: {
-            poradi: {
-              decrement: 1,
-            },
-          },
-        });
-      } else {
-        await tx.inzeraty.updateMany({
-          where: {
-            poradi: {
-              gte: to,
-              lt: from,
-            },
-          },
-          data: {
-            poradi: {
-              increment: 1,
-            },
-          },
-        });
-      }
-
-      await tx.inzeraty.update({
-        where: {
-          id: listingId,
-        },
-        data: {
-          poradi: to,
-        },
-      });
-    });
-
-    return res.json({
-      success: true,
-    });
-  } catch (err) {
-    if (err instanceof Error && err.message === "LISTING_NOT_FOUND") {
-      return res.status(404).json({
-        message: "Listing not found",
-      });
-    }
-
-    console.error("listing order patch error:", err);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: String(err),
+      error: "Check index error",
     });
   }
 });

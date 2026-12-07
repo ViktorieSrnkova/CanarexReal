@@ -1,27 +1,21 @@
 import { Router } from "express";
 
 import { resolvePageMetadata } from "../../services/SEO/resolvePageMetadata.service.js";
+import { pagePathSchema } from "../../validation/seo.schema.js";
 
 const router = Router();
 
 router.get("/", async (req, res) => {
   try {
-    const path = req.query.path;
+    const resultPath = pagePathSchema.safeParse(req.query.path);
 
-    if (
-      typeof path !== "string" ||
-      !path.startsWith("/") ||
-      path.startsWith("//") ||
-      path.includes("?") ||
-      path.includes("#") ||
-      path.length > 2048
-    ) {
+    if (!resultPath.success) {
       return res.status(400).json({
         message: "Invalid page path",
       });
     }
 
-    const result = await resolvePageMetadata(path);
+    const result = await resolvePageMetadata(resultPath.data);
 
     res.setHeader("Cache-Control", "no-cache");
 

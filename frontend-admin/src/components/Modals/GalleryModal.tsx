@@ -20,6 +20,7 @@ import {
   type LocalImage,
 } from "../../types/gallery";
 import { normalizeImageOrder } from "../../utils/normalizeImageOrder";
+import { MEDIA_ACCEPT, validateMedia } from "../../utils/validateMedia";
 
 type Props = {
   listingId: number;
@@ -111,6 +112,21 @@ export default function ListingGalleryModal({
     if (!files || files.length === 0) {
       return;
     }
+    const errors = Array.from(files)
+      .map((file) => validateMedia(file))
+      .filter((error): error is string => error !== null);
+
+    if (errors.length > 0) {
+      message.error(errors.join("\n"), 8);
+
+      e.target.value = "";
+      return;
+    }
+    if (localImages.length + files.length > 50) {
+      message.error("Galerie může obsahovat maximálně 50 souborů.");
+      e.target.value = "";
+      return;
+    }
 
     setUploading(true);
 
@@ -170,6 +186,24 @@ export default function ListingGalleryModal({
   };
 
   const handleOk = async () => {
+    if (uploading || saving) {
+      return;
+    }
+
+    if (localImages.length === 0) {
+      message.error("Galerie musí obsahovat alespoň jeden obrázek.");
+      return;
+    }
+
+    if (localImages.length > 50) {
+      message.error("Galerie může obsahovat maximálně 50 souborů.");
+      return;
+    }
+
+    if (!localImages[0]?.mimeType.startsWith("image/")) {
+      message.error("Hlavní soubor musí být obrázek.");
+      return;
+    }
     setSaving(true);
     try {
       const payload: GallerySavePayload = {
@@ -237,7 +271,7 @@ export default function ListingGalleryModal({
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/*,video/*"
+        accept={MEDIA_ACCEPT}
         style={{ display: "none" }}
         onChange={handleUpload}
       />

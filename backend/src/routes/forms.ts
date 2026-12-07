@@ -12,6 +12,11 @@ import {
   type AuthRequest,
 } from "../middleware/auth.js";
 import { fullFormSelect } from "../lib/prismaSelect.js";
+import { contactFormSchema } from "../validation/forms.schema.js";
+import { validateBody } from "../middleware/validate.js";
+import { checkHoneypot } from "../middleware/checkHoneypot.js";
+import { PUBLISHED_LISTING_WHERE } from "../services/SEO/publishedContent.service.js";
+import { Prisma } from "@prisma/client";
 
 const router = Router();
 router.use(detectLang);
@@ -20,12 +25,46 @@ router.post(
   "/",
   optionalUser,
   contactFormLimiter,
+  checkHoneypot,
+  validateBody(contactFormSchema),
   async (req: AuthRequest & PublicRequest, res) => {
     try {
       const payload = req.body;
-      if (payload.website) {
-        return res.status(400).json({ message: "Spam detected" });
+      if (payload.what === 2) {
+        const listing = await prisma.inzeraty.findFirst({
+          where: {
+            index: payload.index,
+            ...PUBLISHED_LISTING_WHERE,
+          },
+          select: {
+            id: true,
+          },
+        });
+
+        if (!listing) {
+          return res.status(400).json({
+            message: "Invalid listing index",
+          });
+        }
       }
+      if (payload.type?.length) {
+        const typeIds: number[] = [...new Set<number>(payload.type)];
+
+        const count = await prisma.typy_nemovitosti.count({
+          where: {
+            id: {
+              in: typeIds,
+            },
+          },
+        });
+
+        if (count !== typeIds.length) {
+          return res.status(400).json({
+            message: "Invalid property types",
+          });
+        }
+      }
+
       const baseData = {
         jmeno: payload.name,
         prijmeni: payload.surname,
@@ -62,6 +101,25 @@ router.post(
           vi_prilet: payload.arrivalMode === "date" ? true : false,
         }),
       };
+      if (payload.newsletter && req.user?.userId) {
+        const user = await prisma.uzivatele.findUnique({
+          where: { id: req.user?.userId },
+          select: { email: true },
+        });
+
+        if (!user) {
+          return res.status(401).json({
+            message: "User not found",
+          });
+        }
+
+        if (user.email !== payload.email) {
+          return res.status(400).json({
+            code: "NEWSLETTER_EMAIL_MISMATCH",
+            expectedEmail: user.email,
+          });
+        }
+      }
       const form = await prisma.$transaction(async (tx) => {
         const form = await tx.formulare.create({
           data: {
@@ -85,19 +143,6 @@ router.post(
               formulare_id: form.id,
             },
           });
-        }
-        if (payload.newsletter && req.user?.userId) {
-          const user = await tx.uzivatele.findUnique({
-            where: { id: req.user.userId },
-            select: { email: true },
-          });
-
-          if (user?.email !== payload.email) {
-            return res.status(400).json({
-              code: "NEWSLETTER_EMAIL_MISMATCH",
-              expectedEmail: user?.email,
-            });
-          }
         }
 
         if (payload.newsletter) {
@@ -167,10 +212,16 @@ router.post(
       });
       res.status(201).json({ message: "Form created", form });
     } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2003"
+      ) {
+        return res.status(400).json({
+          message: "Invalid form reference",
+        });
+      }
       console.error("form save error:", err);
-      res
-        .status(500)
-        .json({ message: "Internal server error", error: String(err) });
+      return res.status(500).json({ message: "Internal server error" });
     }
   },
 );
@@ -195,7 +246,6 @@ router.get("/me", requireUser, async (req: AuthRequest, res) => {
     console.error("user forms error:", err);
     return res.status(500).json({
       message: "Internal server error",
-      error: String(err),
     });
   }
 });

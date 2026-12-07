@@ -5,39 +5,44 @@ import {
   listingDetailSelect,
   listingWithLang,
 } from "../lib/prismaSelect.js";
-import { detectLang, type PublicRequest } from "../middleware/detectLang.js";
+import { detectLang } from "../middleware/detectLang.js";
 import type { Prisma } from "@prisma/client";
 import { optionalUser, type AuthRequest } from "../middleware/auth.js";
-import { CZECH_LANG_ID, FIRST_PAGE, PAGE_LIMIT } from "../constants.js";
+import { CZECH_LANG_ID } from "../constants.js";
 import {
   PUBLISHED_LISTING_WHERE,
   publishedListingWhere,
 } from "../services/SEO/publishedContent.service.js";
-import { isLangId } from "../config/languages.js";
 import { mapListingMedia } from "../utils/mediaUrls.js";
 import { parsePublicId } from "../utils/parsePublicId.js";
+import { createPaginationSchema } from "../utils/createPaginationSchema.js";
+import { publicListingFiltersSchema } from "../validation/listingFilters.schema.js";
 
 const router = Router();
 router.use(detectLang);
+const paginationSchema = createPaginationSchema(12, 200);
+
 const toQueryString = (value: unknown) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
   return typeof rawValue === "string" ? rawValue.trim() : "";
 };
+
 const normalizeArray = (value: unknown): unknown[] => {
   if (!value) return [];
 
   return Array.isArray(value) ? value : [value];
 };
 
-const toNumberArray = (value: unknown): number[] => {
+const toNumberArray = (value: unknown, min = 1): number[] => {
   const arr = normalizeArray(value);
 
   return arr
     .flatMap((v) =>
       typeof v === "string" && v.includes(",") ? v.split(",") : v,
     )
-    .map((v) => Number(v))
-    .filter((v) => Number.isSafeInteger(v) && v > 0);
+    .filter((v) => typeof v === "string" && /^\d+$/.test(v.trim()))
+    .map(Number)
+    .filter((v) => Number.isSafeInteger(v) && v >= min && v <= 2147483647);
 };
 
 const toValidNumber = (value: unknown): number | undefined => {
@@ -69,8 +74,8 @@ const toRange = (
   return Object.keys(filter).length > 0 ? filter : undefined;
 };
 
-const toInFilter = (arr: unknown): { in: number[] } | undefined => {
-  const numbers = toNumberArray(arr);
+const toInFilter = (arr: unknown, min = 1): { in: number[] } | undefined => {
+  const numbers = toNumberArray(arr, min);
 
   if (numbers.length === 0) return undefined;
 
@@ -101,12 +106,12 @@ const buildPublicListingsFilterFromQuery = (
     where.velikost = size;
   }
 
-  const bedrooms = toInFilter(getQueryArray(query, "bedrooms"));
+  const bedrooms = toInFilter(getQueryArray(query, "bedrooms"), 0);
   if (bedrooms) {
     where.loznice = bedrooms;
   }
 
-  const bathrooms = toInFilter(getQueryArray(query, "bathrooms"));
+  const bathrooms = toInFilter(getQueryArray(query, "bathrooms"), 0);
   if (bathrooms) {
     where.koupelny = bathrooms;
   }
@@ -142,6 +147,7 @@ router.get("/fx-rates", async (req, res) => {
       GBP: data.rates?.GBP ?? null,
     });
   } catch (err) {
+    console.log("FX endpoint crashed:", err);
     return res.status(500).json({
       message: "FX endpoint crashed",
     });
@@ -161,22 +167,40 @@ router.get("/ranges", async (req, res) => {
         velikost: true,
       },
     });
-    res.json({ min: _min, max: _max });
+    return res.json({ min: _min, max: _max });
   } catch (err) {
     console.error("Range fetch error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Range fetch error" });
   }
 });
 
 router.get("/", optionalUser, async (req: AuthRequest, res) => {
+  //správné pořadí minimálních a maximálních hodnot filtrů, povolené řazení.
   try {
-    const page = Number(req.query.page) || FIRST_PAGE;
-    const limit = Number(req.query.limit) || PAGE_LIMIT;
-    const skip = (page - FIRST_PAGE) * limit;
+    const filters = publicListingFiltersSchema.safeParse(req.query);
+
+    if (!filters.success) {
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        errors: filters.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+    }
+    const parsed = paginationSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Invalid pagination",
+      });
+    }
+    const { page, limit } = parsed.data;
+    const skip = (page - 1) * limit;
     const langId = req.langId ?? CZECH_LANG_ID;
     const where = buildPublicListingsFilterFromQuery(req.query);
     const orderBy = buildOrderBy(req.query.sort as string);
-    const userId = req.user?.userId ?? undefined;
+    const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
 
     const [thumbnails, total] = await Promise.all([
       prisma.inzeraty.findMany({
@@ -208,22 +232,20 @@ router.get("/", optionalUser, async (req: AuthRequest, res) => {
       };
     });
 
-    res.json({
+    return res.json({
       thumbnails: mapped,
       total,
     });
   } catch (err) {
     console.error("Thumbnails error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    return res.status(500).json({ message: "Thumbnails error" });
   }
 });
 
 router.get("/home", optionalUser, async (req: AuthRequest, res) => {
   try {
     const langId = req.langId ?? CZECH_LANG_ID;
-    const userId = req.user?.userId ?? undefined;
+    const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
     const thumbnailsRaw = await prisma.inzeraty.findMany({
       where: {
         ...PUBLISHED_LISTING_WHERE,
@@ -246,17 +268,27 @@ router.get("/home", optionalUser, async (req: AuthRequest, res) => {
         is_favorite: Boolean(userId && uzivatelske_oblibene?.length),
       };
     });
-    res.json({ thumbnails });
+    return res.json({ thumbnails });
   } catch (err) {
-    console.error("Thumbnails error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    console.error("Home thumbnails error:", err);
+    return res.status(500).json({ message: "Home thumbnails error" });
   }
 });
 
 router.get("/map", async (req, res) => {
+  //Správné rozsahy filtrů a povolené hodnoty.
   try {
+    const filters = publicListingFiltersSchema.safeParse(req.query);
+
+    if (!filters.success) {
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        errors: filters.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+    }
     const filter = buildPublicListingsFilterFromQuery(req.query);
     const langId = req.langId ?? CZECH_LANG_ID;
 
@@ -288,14 +320,14 @@ router.get("/map", async (req, res) => {
       },
     }));
 
-    res.json({
+    return res.json({
       mapData,
       total: mapData.length,
     });
   } catch (err) {
     console.error("Map endpoint error:", err);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Map endpoint error",
     });
   }
@@ -309,7 +341,7 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
     const id = parsePublicId(req.query.id);
     const index = parsePublicId(req.query.index);
 
-    const userId = req.user?.userId ?? undefined;
+    const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
     const langId = req.langId ?? CZECH_LANG_ID;
 
     if (
@@ -349,7 +381,7 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
       Array.isArray(thumb.uzivatelske_oblibene) &&
       thumb.uzivatelske_oblibene.length > 0;
 
-    res.json({
+    return res.json({
       thumb: {
         ...mapListingMedia(thumb),
         is_favorite: isFavorite,
@@ -359,8 +391,8 @@ router.get("/thumb", optionalUser, async (req: AuthRequest, res) => {
   } catch (err) {
     console.error("Listing thumb error:", err);
 
-    res.status(500).json({
-      message: "Internal server error",
+    return res.status(500).json({
+      message: "Listing thumb error",
     });
   }
 });
@@ -376,7 +408,7 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
       });
     }
     const langId = req.langId ?? CZECH_LANG_ID;
-    const userId = req.user?.userId ?? undefined;
+    const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
 
     const listing = await prisma.inzeraty.findFirst({
       where: publishedListingWhere(index, langId),
@@ -461,10 +493,10 @@ router.get("/:index", optionalUser, async (req: AuthRequest, res) => {
       is_favorite: !!userId && !!listing.uzivatelske_oblibene?.length,
     };
 
-    res.json({ listing: response });
+    return res.json({ listing: response });
   } catch (err) {
     console.error("Listing detail error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Listing detail error" });
   }
 });
 
@@ -478,9 +510,8 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
         message: "Listing not found",
       });
     }
-
     const langId = req.langId ?? CZECH_LANG_ID;
-    const userId = req.user?.userId ?? undefined;
+    const userId = parsePublicId(String(req.user?.userId)) ?? undefined;
 
     const baseListing = await prisma.inzeraty.findFirst({
       where: { index, ...PUBLISHED_LISTING_WHERE },
@@ -529,10 +560,10 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
       .sort(() => Math.random() - 0.5)
       .slice(0, 5);
 
-    res.json({ similar });
+    return res.json({ similar });
   } catch (err) {
     console.error("Similar listings error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Similar listings error" });
   }
 });
 

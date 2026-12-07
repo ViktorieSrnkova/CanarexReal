@@ -7,46 +7,86 @@ import {
 } from "../lib/prismaSelect.js";
 import { mapListingMedia } from "../utils/mediaUrls.js";
 import { PUBLISHED_LISTING_WHERE } from "../services/SEO/publishedContent.service.js";
+import { parsePublicId } from "../utils/parsePublicId.js";
+import { CZECH_LANG_ID } from "../constants.js";
+import { createPaginationSchema } from "../utils/createPaginationSchema.js";
+import { validateBody } from "../middleware/validate.js";
+import { favoriteSchema } from "../validation/common.schema.js";
 
 const router = Router();
 
 router.use(requireUser);
+const paginationSchema = createPaginationSchema(12, 200);
 
-router.post("/", async (req: AuthRequest, res) => {
-  try {
-    const userId = req.user!.userId;
-    const listingId = Number(req.body.listing_id);
-    if (!listingId) {
-      return res.status(400).json({ message: "Missing listing_id" });
+router.post(
+  "/",
+  validateBody(favoriteSchema),
+  async (req: AuthRequest, res) => {
+    try {
+      const userId = parsePublicId(String(req.user!.userId));
+      const listingId = req.body.listing_id;
+
+      if (userId === null) {
+        return res.status(401).json({
+          message: "Invalid userId",
+        });
+      }
+
+      const listing = await prisma.inzeraty.findFirst({
+        where: {
+          id: listingId,
+          ...PUBLISHED_LISTING_WHERE,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!listing) {
+        return res.status(404).json({
+          message: "Listing not found",
+        });
+      }
+
+      const favorite = await prisma.uzivatelske_oblibene.upsert({
+        where: {
+          uzivatele_id_inzeraty_id: {
+            uzivatele_id: userId,
+            inzeraty_id: listingId,
+          },
+        },
+        create: {
+          inzeraty_id: listingId,
+          uzivatele_id: userId,
+        },
+        update: {},
+      });
+
+      return res.json({
+        message: "Added to favorites",
+        favorite,
+      });
+    } catch (err) {
+      console.error("Favorites error:", err);
+
+      return res.status(500).json({
+        message: "Favorites error",
+      });
     }
-    const listing = await prisma.inzeraty.findUnique({
-      where: { id: listingId },
-    });
-
-    if (!listing) {
-      return res.status(404).json({ message: "Listing not found" });
-    }
-
-    const favorite = await prisma.uzivatelske_oblibene.create({
-      data: {
-        inzeraty_id: listingId,
-        uzivatele_id: userId,
-      },
-    });
-    res.json({ message: "Added to favorites", favorite });
-  } catch (err) {
-    console.error("Favorites error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
-  }
-});
+  },
+);
 
 router.delete("/:listing_id", async (req: AuthRequest, res) => {
   try {
-    const userId = req.user!.userId;
-    const listingId = Number(req.params.listing_id);
+    const userId = parsePublicId(String(req.user!.userId));
+    const listingId = parsePublicId(req.params.listing_id);
 
+    if (userId === null) {
+      return res.status(400).json({ message: "Invalid userId" });
+    }
+    if (listingId === null) {
+      return res.status(400).json({ message: "Invalid listing_id" });
+    }
     const existing = await prisma.uzivatelske_oblibene.findUnique({
       where: {
         uzivatele_id_inzeraty_id: {
@@ -71,19 +111,26 @@ router.delete("/:listing_id", async (req: AuthRequest, res) => {
     res.json({ message: "Removed from favorites", unfavorite });
   } catch (err) {
     console.error("Favorites removing error:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: String(err) });
+    return res.status(500).json({ message: "Favorites removing error" });
   }
 });
 
 router.get("/", async (req: AuthRequest, res) => {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 12;
+    const parsed = paginationSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Invalid pagination",
+      });
+    }
+    const { page, limit } = parsed.data;
     const skip = (page - 1) * limit;
-    const userId = req.user!.userId;
-    const langId = req.langId ?? 2;
+    const userId = parsePublicId(String(req.user!.userId));
+    if (userId === null) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    const langId = req.langId ?? CZECH_LANG_ID;
     const where = {
       uzivatele_id: userId,
       inzeraty: {
@@ -125,9 +172,8 @@ router.get("/", async (req: AuthRequest, res) => {
     });
   } catch (err) {
     console.error("Favorites fetching error:", err);
-    res.status(500).json({
-      message: "Internal server error",
-      error: String(err),
+    return res.status(500).json({
+      message: "Favorites fetching error",
     });
   }
 });

@@ -55,6 +55,8 @@ import { useState, useRef, useEffect } from "react";
 import { getContrastColor } from "../../utils/getContrastColor";
 import { uploadMedia } from "../../services/mediaService";
 import { Plugin } from "@tiptap/pm/state";
+import { message } from "antd";
+import { validateMedia, IMAGE_ACCEPT } from "../../utils/validateMedia";
 Emoji.configure({
   emojis: gitHubEmojis,
 });
@@ -216,13 +218,6 @@ export default function RichTextEditor({
             }),
             // eslint-disable-next-line react-hooks/refs
             FileHandler.configure({
-              allowedMimeTypes: [
-                "image/png",
-                "image/jpeg",
-                "image/gif",
-                "image/webp",
-              ],
-
               onDrop: (currentEditor, files, pos) => {
                 files.forEach((file) => {
                   void insertImageFile(currentEditor, file, pos);
@@ -277,6 +272,13 @@ export default function RichTextEditor({
     file: File,
     position?: number,
   ) => {
+    const validationError = validateMedia(file, true);
+
+    if (validationError) {
+      message.error(validationError, 6);
+      return;
+    }
+
     try {
       const uploaded = await uploadMedia(file, "news");
 
@@ -293,6 +295,11 @@ export default function RichTextEditor({
         .run();
     } catch (error) {
       console.error("Editor image upload failed", error);
+
+      message.error(
+        `Nepodařilo se nahrát obrázek "${file.name}". Zkuste to znovu.`,
+        6,
+      );
     }
   };
   const editorState = useEditorState({
@@ -480,7 +487,7 @@ export default function RichTextEditor({
             <input
               ref={imageInputRef}
               type="file"
-              accept="image/png,image/jpeg,image/gif,image/webp"
+              accept={IMAGE_ACCEPT}
               hidden
               onChange={(event) => {
                 const file = event.target.files?.[0];

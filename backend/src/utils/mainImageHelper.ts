@@ -1,13 +1,19 @@
-import prisma from "../lib/db.js";
-import type { NewsTranslationInput } from "./parseTranslationsHelper.js";
-
+import type { Prisma } from "@prisma/client";
+import type { NewsTranslationInput } from "../validation/news.schema.js";
 export async function attachMainImage(params: {
+  tx: Prisma.TransactionClient;
   imageId: number;
   aktualitaId: number;
 }) {
-  await prisma.obrazky.update({
+  const result = await params.tx.obrazky.updateMany({
     where: {
       id: params.imageId,
+      docasne: true,
+      aktuality_id: null,
+      inzeraty_id: null,
+      mime_typ: {
+        startsWith: "image/",
+      },
     },
     data: {
       aktuality_id: params.aktualitaId,
@@ -15,9 +21,14 @@ export async function attachMainImage(params: {
       poradi: 0,
     },
   });
+
+  if (result.count !== 1) {
+    throw new Error("INVALID_MAIN_IMAGE");
+  }
 }
 
 export async function saveMainImageAlts(params: {
+  tx: Prisma.TransactionClient;
   imageId: number;
   translationsObj: Record<string, NewsTranslationInput>;
   langIdMap: Record<string, number>;
@@ -29,7 +40,7 @@ export async function saveMainImageAlts(params: {
 
     if (!jazyky_id) continue;
 
-    await prisma.obrazky_preklady.upsert({
+    await params.tx.obrazky_preklady.upsert({
       where: {
         jazyky_id_obrazky_id: {
           jazyky_id,

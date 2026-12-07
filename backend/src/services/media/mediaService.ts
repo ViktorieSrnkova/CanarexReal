@@ -7,6 +7,12 @@ import type {
   CreateUploadUrlResult,
   MediaResourceType,
 } from "../../types/media.types.js";
+import {
+  ALLOWED_MEDIA_TYPES,
+  MAX_IMAGE_SIZE,
+  MAX_VIDEO_SIZE,
+  MEDIA_EXTENSIONS,
+} from "../../constants.js";
 
 const bucketName = process.env.R2_BUCKET_NAME;
 
@@ -17,29 +23,6 @@ const ALLOWED_RESOURCE_TYPES = new Set<MediaResourceType>([
   "properties",
   "news",
 ]);
-
-const ALLOWED_MEDIA_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "video/mp4",
-  "video/webm",
-  "video/quicktime",
-]);
-
-const MAX_IMAGE_SIZE = 50 * 1024 * 1024;
-const MAX_VIDEO_SIZE = 500 * 1024 * 1024;
-
-const MEDIA_EXTENSIONS: Record<string, string> = {
-  "image/jpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-  "image/gif": ".gif",
-  "video/mp4": ".mp4",
-  "video/webm": ".webm",
-  "video/quicktime": ".mov",
-};
 
 export async function createUploadUrl(
   params: CreateUploadUrlParams,
@@ -52,12 +35,22 @@ export async function createUploadUrl(
   if (!ALLOWED_MEDIA_TYPES.has(contentType)) {
     throw new Error(`Unsupported media type: ${contentType}`);
   }
+  if (!Number.isSafeInteger(size) || size <= 0) {
+    throw new Error("Invalid file size");
+  }
 
+  if (typeof fileName !== "string" || !fileName.trim()) {
+    throw new Error("Invalid file name");
+  }
+
+  if (resourceType === "news" && !contentType.startsWith("image/")) {
+    throw new Error("Only images are allowed for news");
+  }
   const maxSize = contentType.startsWith("video/")
     ? MAX_VIDEO_SIZE
     : MAX_IMAGE_SIZE;
 
-  if (size <= 0 || size > maxSize) {
+  if (size > maxSize) {
     throw new Error(
       contentType.startsWith("video/")
         ? "Video is too large"

@@ -109,6 +109,10 @@ export const sk = {
     cancelNewsletter: "Už nechcem dostávať aktuálne nehnuteľnosti",
     newsletterLog:
       " Na dostávanie aktuálnych nehnuteľností použite prihlásený e-mail:",
+    max100: "Povolených je maximálne 100 znakov",
+    max50: "Povolených je maximálne 50 znakov",
+    max20: "Povolených je maximálne 20 znakov",
+    pwdLength: "Heslo musí mať aspoň 6 znakov",
   },
   property_type: {
     vila: "Vila",

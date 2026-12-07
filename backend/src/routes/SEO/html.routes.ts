@@ -1,8 +1,8 @@
 import { Router, type RequestHandler } from "express";
 
 import { resolvePageMetadata } from "../../services/SEO/resolvePageMetadata.service.js";
-
 import { renderHtml } from "../../services/SEO/html.service.js";
+import { pagePathSchema } from "../../validation/seo.schema.js";
 
 const router = Router();
 
@@ -11,18 +11,19 @@ const renderPage: RequestHandler = async (req, res) => {
     const pathname =
       req.path === "/__render-page" ? req.get("X-Original-Path") : req.path;
 
-    if (
-      !pathname ||
-      !pathname.startsWith("/") ||
-      pathname.startsWith("//") ||
-      pathname.length > 2048
-    ) {
+    if (!pathname || pathname.length > 2048) {
       return res.status(400).send("Invalid page path");
     }
 
     const pagePath = pathname.split("?")[0] ?? "/";
 
-    const { status, metadata } = await resolvePageMetadata(pagePath);
+    const resultPath = pagePathSchema.safeParse(pagePath);
+
+    if (!resultPath.success) {
+      return res.status(400).send("Invalid page path");
+    }
+
+    const { status, metadata } = await resolvePageMetadata(resultPath.data);
 
     const html = await renderHtml(metadata);
 

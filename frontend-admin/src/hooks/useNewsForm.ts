@@ -7,6 +7,7 @@ import type {
 } from "../types/news";
 import { uploadMedia } from "../services/mediaService";
 import type { NewsPayload } from "../api/news";
+import { validateMedia } from "../utils/validateMedia";
 
 export const useNewsForm = () => {
   const [data, setData] = useState<NewsFormState>({
@@ -41,8 +42,10 @@ export const useNewsForm = () => {
   };
 
   const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      message.error("Můžete nahrát pouze obrázek");
+    const validationError = validateMedia(file, true);
+
+    if (validationError) {
+      message.error(validationError, 6);
       return false;
     }
 
@@ -64,12 +67,8 @@ export const useNewsForm = () => {
       }));
     } catch (error) {
       console.error("News main image upload failed:", error);
-      message.error("Nepodařilo se nahrát hlavní obrázek");
 
-      setData((prev) => ({
-        ...prev,
-        uploading: false,
-      }));
+      message.error("Nepodařilo se nahrát hlavní obrázek. Zkuste to znovu.");
     } finally {
       setData((prev) => ({
         ...prev,

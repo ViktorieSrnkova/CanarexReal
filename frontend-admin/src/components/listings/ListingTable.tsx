@@ -1,4 +1,4 @@
-import { Table, type TableProps } from "antd";
+import { message, Table, type TableProps } from "antd";
 import type { FilterValue } from "antd/es/table/interface";
 
 import type {
@@ -50,6 +50,7 @@ type Props = {
   };
   sorting: ListingSorting;
   onSortingChange: (sorting: ListingSorting) => void;
+  onReload: () => void;
 };
 
 const firstFilterValue = (value: FilterValue | null | undefined) => {
@@ -113,6 +114,7 @@ const normalizeFilters = (
     bathroomsFrom: bathroomsRange.from,
     bathroomsTo: bathroomsRange.to,
     pictogramIds: pictogramIds.length ? pictogramIds : undefined,
+    komplex: currentFilters.komplex,
   };
 };
 
@@ -131,6 +133,7 @@ export function ListingTable({
   onDelete,
   onToggleVisibility,
   onChangeStatus,
+  onReload,
 }: Props) {
   const handleTableChange: TableProps<ListingRow>["onChange"] = (
     _pagination,
@@ -163,7 +166,7 @@ export function ListingTable({
       }
     }
   };
-
+  const [isReordering, setIsReordering] = useState(false);
   const [tableData, setTableData] = useState(data);
 
   useEffect(() => {
@@ -194,35 +197,53 @@ export function ListingTable({
 
     const newIndex = tableData.findIndex((item) => item.id === Number(over.id));
 
+    if (oldIndex === -1 || newIndex === -1) {
+      return;
+    }
+
+    const newPoradi = tableData[newIndex].poradi;
+
+    if (!Number.isSafeInteger(newPoradi) || newPoradi < 1) {
+      message.error("Neplatné pořadí nemovitosti.");
+      return;
+    }
+
+    const previousData = tableData;
+
     const newData = arrayMove(tableData, oldIndex, newIndex);
 
+    setIsReordering(true);
     setTableData(newData);
 
     try {
-      const newPoradi = pagination.total - newIndex;
-
       await reorderListings(Number(active.id), newPoradi);
+
+      onReload();
     } catch (err) {
-      console.error(err);
-      setTableData(data);
+      console.error("Listing reorder failed:", err);
+
+      setTableData(previousData);
+
+      message.error("Nepodařilo se změnit pořadí nemovitosti.");
+
+      onReload();
+    } finally {
+      setIsReordering(false);
     }
   };
+
+  const hasActiveFilters = Object.values(filters).some((value) =>
+    Array.isArray(value)
+      ? value.length > 0
+      : value !== undefined && value !== null && value !== "",
+  );
+
   const canReorder =
-    !filters.query &&
-    !filters.index &&
-    !filters.location &&
-    !filters.priceFrom &&
-    !filters.priceTo &&
-    !filters.sizeFrom &&
-    !filters.sizeTo &&
-    !filters.bedroomsFrom &&
-    !filters.bedroomsTo &&
-    !filters.bathroomsFrom &&
-    !filters.bathroomsTo &&
-    !filters.statusIds?.length &&
-    !filters.typeCodes?.length &&
-    !filters.pictogramIds?.length &&
-    !sorting.order;
+    !filters.komplex &&
+    !hasActiveFilters &&
+    !sorting.order &&
+    !loading &&
+    !isReordering;
 
   const columns = getColumns({
     filters,

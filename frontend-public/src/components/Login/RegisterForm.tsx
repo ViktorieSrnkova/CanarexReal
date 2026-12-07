@@ -9,6 +9,7 @@ import eye from "../../assets/eye.svg";
 import noeye from "../../assets/noeye.svg";
 import toast from "react-hot-toast";
 import Button from "../General/Button";
+import { buildFullPhone, normalizePhonePrefix } from "../../utils/phone";
 
 type Errors = {
   jmeno?: string;
@@ -49,12 +50,23 @@ function RegisterForm({ onSwitch, onClose }: Props) {
   });
   const registerSchema = z
     .object({
-      jmeno: z.string().min(1, "Jméno je povinné"),
-      prijmeni: z.string().min(1, "Příjmení je povinné"),
-      phonePrefix: z.string(),
-      telefon: z.string(),
-      email: z.string().min(1, "Email je povinný").email("Neplatný email"),
-      password: z.string().min(6, "Heslo musí mít alespoň 6 znaků"),
+      jmeno: z.string().min(1, t("form.required")).max(100, t("form.max100")),
+      prijmeni: z
+        .string()
+        .min(1, t("form.required"))
+        .max(100, t("form.max100")),
+      phonePrefix: z
+        .string()
+        .trim()
+        .min(1, t("form.required"))
+        .transform(normalizePhonePrefix)
+        .pipe(z.string().regex(/^\+[1-9]\d{0,2}$/, t("form.phoneErr"))),
+      telefon: z.string().max(20, t("form.max20")),
+      email: z
+        .email(t("form.emailErr"))
+        .min(1, t("form.required"))
+        .max(50, t("form.max50")),
+      password: z.string().min(6, t("form.pwdLength")).max(72),
       confirmPassword: z.string(),
     })
     .superRefine((data, ctx) => {
@@ -71,7 +83,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
         return;
       }
 
-      const fullPhone = `${prefix}${phone}`;
+      const fullPhone = buildFullPhone(data.phonePrefix, data.telefon);
       if (!isValidPhoneNumber(fullPhone)) {
         ctx.addIssue({
           path: ["telefon"],
@@ -81,7 +93,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
       }
     })
     .refine((data) => data.password === data.confirmPassword, {
-      message: "Hesla se neshodují",
+      message: t("register.passErr"),
       path: ["confirmPassword"],
     });
 
@@ -136,7 +148,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
       await api.post("/auth/register", {
         name: form.jmeno,
         surname: form.prijmeni,
-        phone: `${form.phonePrefix}${form.telefon}`,
+        phone: buildFullPhone(form.phonePrefix, form.telefon),
         email: form.email,
         password: form.password,
       });
@@ -174,6 +186,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
           <input
             type="text"
             name="jmeno"
+            autoComplete="given-name"
             value={form.jmeno}
             onChange={handleChange}
             placeholder={t("register.firstName")}
@@ -190,6 +203,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
           </div>
           <input
             type="text"
+            autoComplete="family-name"
             name="prijmeni"
             value={form.prijmeni}
             onChange={handleChange}
@@ -207,11 +221,20 @@ function RegisterForm({ onSwitch, onClose }: Props) {
           </div>
           <div id="phone-group" className="phone-row">
             <input
+              type="tel"
               name="phonePrefix"
               autoComplete="tel-country-code"
               placeholder="+420"
               value={form.phonePrefix}
               onChange={handleChange}
+              onBlur={(e) => {
+                const normalized = normalizePhonePrefix(e.target.value);
+
+                setForm((prev) => ({
+                  ...prev,
+                  phonePrefix: normalized,
+                }));
+              }}
               className={
                 errors.phonePrefix
                   ? "prefix number error-input"
@@ -221,7 +244,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
 
             <input
               name="telefon"
-              autoComplete="tel"
+              autoComplete="tel-national"
               placeholder={t("form.phone")}
               type="tel"
               value={form.telefon}
@@ -245,6 +268,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
           <input
             type="email"
             name="email"
+            autoComplete="username"
             value={form.email}
             onChange={handleChange}
             placeholder={t("register.email")}
@@ -262,6 +286,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
             <input
               type={showPassword ? "text" : "password"}
               name="password"
+              autoComplete="new-password"
               value={form.password}
               onChange={handleChange}
               placeholder={t("register.password")}
@@ -292,6 +317,7 @@ function RegisterForm({ onSwitch, onClose }: Props) {
             <input
               type={showPasswordConfirm ? "text" : "password"}
               name="confirmPassword"
+              autoComplete="new-password"
               value={form.confirmPassword}
               onChange={handleChange}
               placeholder={t("register.confirmPassword")}

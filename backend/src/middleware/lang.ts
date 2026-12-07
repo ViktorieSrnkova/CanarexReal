@@ -10,7 +10,7 @@ export const langMiddleware: RequestHandler = (req, res, next) => {
     return next();
   }
 
-  if (typeof rawLang !== "string") {
+  if (typeof rawLang !== "string" || !/^[1-9]\d*$/.test(rawLang)) {
     return res.status(400).json({
       message: "Invalid language id",
     });

@@ -1,11 +1,20 @@
 import { completeMediaUpload, createMediaUploadUrl } from "../api/media.js";
+
 import type { MediaResourceType, MediaUploadResult } from "../types/media.js";
+
+import { validateMedia } from "../utils/validateMedia";
 
 export async function uploadMedia(
   file: File,
   resourceType: MediaResourceType,
   resourceKey?: number,
 ): Promise<MediaUploadResult> {
+  const validationError = validateMedia(file, resourceType === "news");
+
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
   const { uploadUrl, storageKey } = await createMediaUploadUrl({
     fileName: file.name,
     contentType: file.type,
@@ -23,7 +32,7 @@ export async function uploadMedia(
   });
 
   if (!uploadResponse.ok) {
-    throw new Error("Failed to upload file to R2");
+    throw new Error("Nepodařilo se nahrát soubor do úložiště.");
   }
 
   const result = await completeMediaUpload({
@@ -32,7 +41,6 @@ export async function uploadMedia(
     contentType: file.type,
     size: file.size,
   });
-  console.log("COMPLETE MEDIA RESULT:", result);
 
   return {
     id: result.image.id,
