@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_INT } from "../constants";
+import { MAX_INT } from "../constants.js";
 
 export const idSchema = z.number().int().min(1).max(MAX_INT);
 

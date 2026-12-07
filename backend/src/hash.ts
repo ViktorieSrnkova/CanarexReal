@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { BCRYPT_SALT_ROUNDS } from "./constants";
+import { BCRYPT_SALT_ROUNDS } from "./constants.js";
 
 async function main() {
   const password = "";

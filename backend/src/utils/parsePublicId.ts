@@ -1,4 +1,4 @@
-import { MAX_INT } from "../constants";
+import { MAX_INT } from "../constants.js";
 
 export function parsePublicId(value: unknown): number | null {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {

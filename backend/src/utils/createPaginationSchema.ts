@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_INT } from "../constants";
+import { MAX_INT } from "../constants.js";
 import { FULL_PUBLIC_LIMIT, MAX_PUBLIC_LIMIT } from "../constants/pagination";
 
 export const createPaginationSchema = (
