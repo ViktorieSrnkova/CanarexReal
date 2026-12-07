@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../lib/db.js";
 import type { NewsTranslationInput } from "../validation/news.schema.js";
+import { MAX_INT } from "../constants.js";
 export async function validateEditorImages(
   mediaIds: number[],
   aktualitaId?: number,
@@ -114,7 +115,7 @@ function extractEditorMediaIds(value: unknown): number[] {
           typeof mediaId !== "number" ||
           !Number.isSafeInteger(mediaId) ||
           mediaId <= 0 ||
-          mediaId > 2147483647
+          mediaId > MAX_INT
         ) {
           throw new Error("INVALID_EDITOR_IMAGES");
         }

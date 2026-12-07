@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { emailSchema, phoneSchema } from "./auth.schema.js";
+import { MAX_INT } from "../constants.js";
 
-const positiveId = z.number().int().min(1).max(2147483647);
+const positiveId = z.number().int().min(1).max(MAX_INT);
 
-const nonNegativeInt = z.number().int().min(0).max(2147483647);
+const nonNegativeInt = z.number().int().min(0).max(MAX_INT);
 
 export const contactFormSchema = z
   .object({

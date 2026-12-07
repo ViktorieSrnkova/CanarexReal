@@ -7,7 +7,13 @@ import {
 } from "../lib/prismaSelect.js";
 import { detectLang } from "../middleware/detectLang.js";
 import { optionalUser, type AuthRequest } from "../middleware/auth.js";
-import { CZECH_LANG_ID } from "../constants.js";
+import {
+  CZECH_LANG_ID,
+  FOR_SALE_STATUS_ID,
+  HIGH_PRICE_BOUND_MULTIPLIER,
+  LOWER_PRICE_BOUND_MULTIPLIER,
+  SIMILAR_LISTINGS_LIMIT,
+} from "../constants.js";
 import {
   VISIBLE_LISTINGS,
   publishedListingWhere,
@@ -21,10 +27,15 @@ import {
   buildOrderBy,
 } from "../services/listings/publicListingFilters.js";
 import { getFxRates } from "../services/fxRates.service.js";
+import {
+  FULL_PUBLIC_LIMIT,
+  HALVED_PUBLIC_LIMIT,
+  MAX_PUBLIC_LIMIT,
+} from "../constants/pagination.js";
 
 const router = Router();
 router.use(detectLang);
-const paginationSchema = createPaginationSchema(12, 200);
+const paginationSchema = createPaginationSchema();
 
 router.get("/fx-rates", async (_req, res) => {
   try {
@@ -135,7 +146,7 @@ router.get("/home", optionalUser, async (req: AuthRequest, res) => {
     const thumbnailsRaw = await prisma.inzeraty.findMany({
       where: {
         ...VISIBLE_LISTINGS,
-        statusy_id: 1,
+        statusy_id: FOR_SALE_STATUS_ID,
         inzeraty_preklady: {
           some: {
             jazyky_id: langId,
@@ -143,7 +154,7 @@ router.get("/home", optionalUser, async (req: AuthRequest, res) => {
         },
       },
       orderBy: { poradi: "desc" },
-      take: 6,
+      take: HALVED_PUBLIC_LIMIT,
       select: listingThumbnailSelect(langId, userId),
     });
     const thumbnails = thumbnailsRaw.map((item) => {
@@ -183,7 +194,7 @@ router.get("/map", async (req, res) => {
         ...listingWithLang(langId),
         ...filter,
         ...VISIBLE_LISTINGS,
-        statusy_id: 1,
+        statusy_id: FOR_SALE_STATUS_ID,
       },
       select: {
         index: true,
@@ -411,14 +422,18 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
       return res.status(404).json({ message: "Listing not found" });
     }
 
-    const minPrice = Math.floor(baseListing.cena_v_eur * 0.8);
-    const maxPrice = Math.ceil(baseListing.cena_v_eur * 1.2);
+    const minPrice = Math.floor(
+      baseListing.cena_v_eur * LOWER_PRICE_BOUND_MULTIPLIER,
+    );
+    const maxPrice = Math.ceil(
+      baseListing.cena_v_eur * HIGH_PRICE_BOUND_MULTIPLIER,
+    );
 
     const candidates = await prisma.inzeraty.findMany({
       where: {
         index: { not: index },
         ...VISIBLE_LISTINGS,
-        statusy_id: 1,
+        statusy_id: FOR_SALE_STATUS_ID,
         typy_nemovitosti_id: baseListing.typy_nemovitosti_id,
         cena_v_eur: {
           gte: minPrice,
@@ -430,7 +445,7 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
           },
         },
       },
-      take: 20,
+      take: FULL_PUBLIC_LIMIT,
       select: listingThumbnailSelect(langId, userId),
     });
 
@@ -444,7 +459,7 @@ router.get("/:index/similar", optionalUser, async (req: AuthRequest, res) => {
         };
       })
       .sort(() => Math.random() - 0.5)
-      .slice(0, 5);
+      .slice(0, SIMILAR_LISTINGS_LIMIT);
 
     return res.json({ similar });
   } catch (err) {

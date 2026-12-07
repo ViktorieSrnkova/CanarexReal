@@ -1,13 +1,18 @@
 import { z } from "zod";
+import { MAX_INT } from "../constants";
+import { FULL_PUBLIC_LIMIT, MAX_PUBLIC_LIMIT } from "../constants/pagination";
 
-export const createPaginationSchema = (defaultLimit = 12, maxLimit = 200) =>
+export const createPaginationSchema = (
+  defaultLimit = FULL_PUBLIC_LIMIT,
+  maxLimit = MAX_PUBLIC_LIMIT,
+) =>
   z
     .object({
       page: z
         .string()
         .regex(/^[1-9]\d*$/)
         .transform(Number)
-        .pipe(z.number().int().min(1).max(2147483647))
+        .pipe(z.number().int().min(1).max(MAX_INT))
         .default(1),
 
       limit: z
@@ -17,7 +22,7 @@ export const createPaginationSchema = (defaultLimit = 12, maxLimit = 200) =>
         .pipe(z.number().int().min(1).max(maxLimit))
         .default(defaultLimit),
     })
-    .refine(({ page, limit }) => (page - 1) * limit <= 2147483647, {
+    .refine(({ page, limit }) => (page - 1) * limit <= MAX_INT, {
       path: ["page"],
       message: "Pagination offset is too large",
     });

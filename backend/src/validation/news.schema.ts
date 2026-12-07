@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { editorContentSchema } from "./editor.schema.js";
-const idSchema = z.number().int().min(1).max(2147483647);
+import { MAX_INT } from "../constants.js";
+const idSchema = z.number().int().min(1).max(MAX_INT);
 
 const newsTranslationSchema = z.object({
   title: z.string().trim(),

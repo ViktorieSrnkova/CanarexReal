@@ -5,11 +5,12 @@ import { fullFormSelect } from "../lib/prismaSelect.js";
 import { parsePublicId } from "../utils/parsePublicId.js";
 import { validateBody } from "../middleware/validate.js";
 import { reviewSchema } from "../validation/common.schema.js";
+import { ADMIN_ROLES } from "../constants/roles.js";
 
 const router = Router();
-router.use(requireRole([1, 3]));
+router.use(requireRole(ADMIN_ROLES));
 
-router.get("/", async (req, res) => {
+router.get("/", async (_req, res) => {
   try {
     const forms = await prisma.formulare.findMany({
       orderBy: [{ datum_vytvoreni: "desc" }, { id: "desc" }],

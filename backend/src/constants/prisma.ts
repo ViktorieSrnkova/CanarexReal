@@ -1,0 +1,2 @@
+export const NOT_UNIQUE_ERROR_CODE = "P2002";
+export const FOREIGN_KEY_ERROR_CODE = "P2003";
