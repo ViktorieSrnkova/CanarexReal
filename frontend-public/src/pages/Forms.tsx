@@ -13,6 +13,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import Button from "../components/General/Button";
 import { getMediaUrl } from "../utils/mediaUrls";
+import "../styles/pages/favorites.css";
 
 export default function UserFormsTable() {
   const [forms, setForms] = useState<FormDetail[]>([]);
