@@ -50,7 +50,12 @@ export const publicListingFiltersSchema = baseFiltersSchema
 
     hideSold: z.enum(["true", "false"]).optional(),
 
-    sort: z.enum(["price_asc", "price_desc", "newest"]).optional(),
+    sort: z.preprocess(
+      (value) => (value === "" || value == null ? undefined : value),
+      z
+        .enum(["default", "price_asc", "price_desc", "newest"])
+        .default("default"),
+    ),
   })
   .superRefine((data, ctx) => {
     if (

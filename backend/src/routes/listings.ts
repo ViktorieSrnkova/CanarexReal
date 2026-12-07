@@ -127,6 +127,7 @@ const SORT_MAP = {
   price_asc: { cena_v_eur: "asc" },
   price_desc: { cena_v_eur: "desc" },
   newest: { poradi: "desc" },
+  default: { poradi: "desc" },
 } satisfies Record<string, Prisma.inzeratyOrderByWithRelationInput>;
 
 const buildOrderBy = (sort?: string) =>

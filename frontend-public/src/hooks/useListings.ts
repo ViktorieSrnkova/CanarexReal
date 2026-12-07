@@ -28,7 +28,7 @@ export function useListings() {
   const [isLoading, setIsLoading] = useState(true);
 
   const page = Number(searchParams.get("page") || 1);
-  const sort = (searchParams.get("sort") as ListingSort) || "date";
+  const sort = (searchParams.get("sort") as ListingSort) || "default";
   const hideSold = searchParams.get("hideSold") === "true";
 
   const indexParam = searchParams.get("index");
@@ -115,7 +115,7 @@ export function useListings() {
 
   const setSort = (val: ListingSort) => {
     setURL({
-      sort: val,
+      sort: val === "default" ? null : val,
       page: 1,
     });
   };
