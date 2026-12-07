@@ -1,11 +1,10 @@
 import type { Prisma } from "@prisma/client";
-import router from "../../routes/admin-login";
 import {
   toValidNumber,
   toNumberArray,
   getQueryArray,
   toQueryString,
-} from "../../utils/queryHelper";
+} from "../../utils/queryHelper.js";
 
 export const SORT_MAP = {
   price_asc: { cena_v_eur: "asc" },

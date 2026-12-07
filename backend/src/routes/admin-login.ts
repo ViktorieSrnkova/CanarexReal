@@ -10,15 +10,16 @@ import {
 import { validateBody } from "../middleware/validate.js";
 import { loginSchema } from "../validation/auth.schema.js";
 import { loginLimiter } from "../middleware/rateLimit.js";
-import type { CookieOptions } from "express";
+import { ADMIN_ROLES } from "../constants/roles.js";
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_TTL_SECONDS,
+  JWT_ALGORITHM,
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_OPTIONS,
+  REFRESH_COOKIE_BASE_OPTIONS,
+} from "../constants/auth.js";
 
-const refreshCookieOptions: CookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
-  maxAge: 4 * 60 * 60 * 1000,
-  path: "/",
-};
 const router = Router();
 
 router.post(
@@ -37,7 +38,7 @@ router.post(
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      if (user.role_id !== 1 && user.role_id !== 3) {
+      if (!ADMIN_ROLES.includes(user.role_id)) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
@@ -50,16 +51,16 @@ router.post(
       const accessToken = jwt.sign(
         { userId: user.id, roleId: user.role_id },
         process.env.JWT_SECRET!,
-        { expiresIn: "15m" },
+        { expiresIn: ACCESS_TOKEN_TTL_SECONDS, algorithm: JWT_ALGORITHM },
       );
 
       const refreshToken = jwt.sign(
         { userId: user.id, roleId: user.role_id },
         process.env.JWT_REFRESH_SECRET!,
-        { expiresIn: "4h" },
+        { expiresIn: REFRESH_TOKEN_TTL_SECONDS, algorithm: JWT_ALGORITHM },
       );
 
-      res.cookie("refresh_token", refreshToken, refreshCookieOptions);
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, REFRESH_COOKIE_OPTIONS);
       res.json({ accessToken, message: "Logged in" });
     } catch (err) {
       console.error("Login error:", err);
@@ -69,17 +70,18 @@ router.post(
 );
 
 router.post("/refresh", (req, res) => {
-  const token = req.cookies.refresh_token;
+  const token = req.cookies[REFRESH_COOKIE_NAME];
+
   if (!token) return res.status(401).json({ message: "No refresh token" });
 
   try {
     const payload = jwtPayloadSchema.parse(
       jwt.verify(token, process.env.JWT_REFRESH_SECRET!, {
-        algorithms: ["HS256"],
+        algorithms: [JWT_ALGORITHM],
       }),
     );
 
-    if (![1, 3].includes(payload.roleId)) {
+    if (!ADMIN_ROLES.includes(payload.roleId)) {
       return res.status(403).json({
         message: "Forbidden",
       });
@@ -87,15 +89,15 @@ router.post("/refresh", (req, res) => {
     const newAccessToken = jwt.sign(
       { userId: payload.userId, roleId: payload.roleId },
       process.env.JWT_SECRET!,
-      { expiresIn: "15m" },
+      { expiresIn: ACCESS_TOKEN_TTL_SECONDS, algorithm: JWT_ALGORITHM },
     );
     const newRefreshToken = jwt.sign(
       { userId: payload.userId, roleId: payload.roleId },
       process.env.JWT_REFRESH_SECRET!,
-      { expiresIn: "4h" },
+      { expiresIn: REFRESH_TOKEN_TTL_SECONDS, algorithm: JWT_ALGORITHM },
     );
 
-    res.cookie("refresh_token", newRefreshToken, refreshCookieOptions);
+    res.cookie(REFRESH_COOKIE_NAME, newRefreshToken, REFRESH_COOKIE_OPTIONS);
 
     res.json({ accessToken: newAccessToken });
   } catch (err) {
@@ -108,22 +110,17 @@ router.post("/refresh", (req, res) => {
 });
 
 router.post("/logout", (req, res) => {
-  res.clearCookie("refresh_token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/",
-  });
+  res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_BASE_OPTIONS);
 
   return res.json({ message: "Logged out" });
 });
 
-router.get("/me", requireRole([1, 3]), (req: AuthRequest, res) => {
+router.get("/me", requireRole(ADMIN_ROLES), (req: AuthRequest, res) => {
   res.json({ user: req.user });
 });
 
 router.get("/session/check", (req, res) => {
-  const token = req.cookies.refresh_token;
+  const token = req.cookies[REFRESH_COOKIE_NAME];
 
   if (!token) {
     return res.status(401).json({ message: "No refresh token" });
@@ -132,11 +129,11 @@ router.get("/session/check", (req, res) => {
   try {
     const payload = jwtPayloadSchema.parse(
       jwt.verify(token, process.env.JWT_REFRESH_SECRET!, {
-        algorithms: ["HS256"],
+        algorithms: [JWT_ALGORITHM],
       }),
     );
 
-    if (![1, 3].includes(payload.roleId)) {
+    if (!ADMIN_ROLES.includes(payload.roleId)) {
       return res.status(403).json({
         message: "Forbidden",
       });

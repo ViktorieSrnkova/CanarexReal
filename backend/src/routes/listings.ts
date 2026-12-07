@@ -20,7 +20,7 @@ import {
   buildPublicListingsFilterFromQuery,
   buildOrderBy,
 } from "../services/listings/publicListingFilters.js";
-import { getFxRates } from "../services/fxRates.service";
+import { getFxRates } from "../services/fxRates.service.js";
 
 const router = Router();
 router.use(detectLang);
