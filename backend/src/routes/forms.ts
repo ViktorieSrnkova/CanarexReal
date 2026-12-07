@@ -15,7 +15,7 @@ import { fullFormSelect } from "../lib/prismaSelect.js";
 import { contactFormSchema } from "../validation/forms.schema.js";
 import { validateBody } from "../middleware/validate.js";
 import { checkHoneypot } from "../middleware/checkHoneypot.js";
-import { PUBLISHED_LISTING_WHERE } from "../services/SEO/publishedContent.service.js";
+import { VISIBLE_LISTINGS } from "../services/SEO/publishedContent.service.js";
 import { Prisma } from "@prisma/client";
 
 const router = Router();
@@ -34,7 +34,7 @@ router.post(
         const listing = await prisma.inzeraty.findFirst({
           where: {
             index: payload.index,
-            ...PUBLISHED_LISTING_WHERE,
+            ...VISIBLE_LISTINGS,
           },
           select: {
             id: true,

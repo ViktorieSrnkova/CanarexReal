@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import type { NewsTranslationInput } from "../validation/news.schema.js";
+import { LANG_CODE_TO_ID } from "../config/languages.js";
 export async function saveTranslations(params: {
   tx: Prisma.TransactionClient;
   aktualitaId: number;
@@ -32,15 +33,17 @@ export async function replaceTranslations(params: {
     string,
     { title?: string; description?: any; details?: any }
   >;
-  langIdMap: Record<string, number>;
 }) {
   await params.tx.inzeraty_preklady.deleteMany({
     where: { inzeraty_id: params.listingId },
   });
-  for (const [langCode, t] of Object.entries(params.translationsObj)) {
+
+  for (const [langCode, jazyky_id] of Object.entries(LANG_CODE_TO_ID)) {
+    const t = params.translationsObj[langCode];
+
+    if (!t) continue;
     if (!t.title && !t.description && !t.details) continue;
-    const jazyky_id = params.langIdMap[langCode];
-    if (!jazyky_id) continue;
+
     await params.tx.inzeraty_preklady.create({
       data: {
         titulek: t.title?.trim() ?? "",

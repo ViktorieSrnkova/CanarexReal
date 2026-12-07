@@ -6,7 +6,7 @@ import {
   listingWithLang,
 } from "../lib/prismaSelect.js";
 import { mapListingMedia } from "../utils/mediaUrls.js";
-import { PUBLISHED_LISTING_WHERE } from "../services/SEO/publishedContent.service.js";
+import { VISIBLE_LISTINGS } from "../services/SEO/publishedContent.service.js";
 import { parsePublicId } from "../utils/parsePublicId.js";
 import { CZECH_LANG_ID } from "../constants.js";
 import { createPaginationSchema } from "../utils/createPaginationSchema.js";
@@ -35,7 +35,7 @@ router.post(
       const listing = await prisma.inzeraty.findFirst({
         where: {
           id: listingId,
-          ...PUBLISHED_LISTING_WHERE,
+          ...VISIBLE_LISTINGS,
         },
         select: {
           id: true,
@@ -134,7 +134,7 @@ router.get("/", async (req: AuthRequest, res) => {
     const where = {
       uzivatele_id: userId,
       inzeraty: {
-        ...PUBLISHED_LISTING_WHERE,
+        ...VISIBLE_LISTINGS,
         ...listingWithLang(langId),
       },
     };
