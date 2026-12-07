@@ -4,10 +4,17 @@ import { useLocation } from "react-router-dom";
 import { getPageMetadata } from "../../api/seo";
 import type { PageMetadata } from "../../types/seo";
 
-interface MetadataState {
-  pathname: string;
-  metadata: PageMetadata;
-}
+type MetadataState =
+  | {
+      pathname: string;
+      status: "success";
+      metadata: PageMetadata;
+    }
+  | {
+      pathname: string;
+      status: "error";
+      metadata: null;
+    };
 
 function readInitialMetadata(): MetadataState | null {
   const element = document.getElementById("initial-page-metadata");
@@ -21,6 +28,7 @@ function readInitialMetadata(): MetadataState | null {
 
     return {
       pathname: window.location.pathname,
+      status: "success",
       metadata,
     };
   } catch (error) {
@@ -46,21 +54,36 @@ export function usePageMetadata() {
 
     getPageMetadata(pathname, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) {
-          setState({
-            pathname,
-            metadata: result.metadata,
-          });
-        }
+        if (controller.signal.aborted) return;
+
+        setState({
+          pathname,
+          status: "success",
+          metadata: result.metadata,
+        });
       })
       .catch((error) => {
-        if (!controller.signal.aborted) {
-          console.error("Failed to load page metadata:", error);
-        }
+        if (controller.signal.aborted) return;
+
+        console.error("Failed to load page metadata:", error);
+
+        setState({
+          pathname,
+          status: "error",
+          metadata: null,
+        });
       });
 
     return () => controller.abort();
   }, [pathname, state?.pathname]);
 
-  return state?.pathname === pathname ? state.metadata : null;
+  const isCurrentPage = state?.pathname === pathname;
+
+  return {
+    metadata: isCurrentPage ? state.metadata : null,
+
+    loading: !isCurrentPage,
+
+    error: isCurrentPage && state.status === "error",
+  };
 }
