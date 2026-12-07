@@ -15,6 +15,7 @@ import type {
   NewsIndexableUrl,
 } from "../../types/seo.js";
 import { listingWithLang } from "../../lib/prismaSelect.js";
+import { MAX_INT } from "../../constants.js";
 
 export const VISIBLE_LISTINGS = {
   reprezentativni: true,
@@ -57,7 +58,7 @@ export function newsWithLangWhere(langId: LangId): Prisma.aktualityWhereInput {
 }
 
 export async function getPublishedListing(index: number, langId: LangId) {
-  if (!Number.isSafeInteger(index) || index <= 0 || index > 2147483647) {
+  if (!Number.isSafeInteger(index) || index <= 0 || index > MAX_INT) {
     return null;
   }
 
@@ -148,7 +149,7 @@ export async function getPublishedListing(index: number, langId: LangId) {
 export async function getAvailableListingLanguages(
   index: number,
 ): Promise<LangId[]> {
-  if (!Number.isSafeInteger(index) || index <= 0 || index > 2147483647) {
+  if (!Number.isSafeInteger(index) || index <= 0 || index > MAX_INT) {
     return [];
   }
   const listing = await prisma.inzeraty.findFirst({
@@ -241,7 +242,7 @@ export async function getPublishedListingUrls(): Promise<
 }
 
 export async function getPublishedNews(id: number, langId: LangId) {
-  if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > MAX_INT) {
     return null;
   }
 
@@ -281,7 +282,7 @@ export async function getPublishedNews(id: number, langId: LangId) {
 }
 
 export async function getAvailableNewsLanguages(id: number): Promise<LangId[]> {
-  if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > MAX_INT) {
     return [];
   }
   const news = await prisma.aktuality.findFirst({

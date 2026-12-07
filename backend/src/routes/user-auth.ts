@@ -25,6 +25,9 @@ import {
 } from "../validation/auth.schema.js";
 import { validateBody } from "../middleware/validate.js";
 import { Prisma } from "@prisma/client";
+import { ROLES } from "../constants/roles.js";
+import { BCRYPT_SALT_ROUNDS } from "../constants.js";
+import { NOT_UNIQUE_ERROR_CODE } from "../constants/prisma.js";
 
 const router = Router();
 
@@ -45,7 +48,7 @@ router.post(
         });
       }
 
-      const hashed = await bcrypt.hash(password, 10);
+      const hashed = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
       const result = await prisma.$transaction(async (tx) => {
         const user = await tx.uzivatele.create({
           data: {
@@ -55,7 +58,7 @@ router.post(
             jmeno: name,
             prijmeni: surname,
             telefon: phone,
-            role_id: 2,
+            role_id: ROLES.USER,
           },
         });
         await tx.odber_newsletter.updateMany({
@@ -75,7 +78,7 @@ router.post(
       );
       res.cookie("token", token, {
         httpOnly: true,
-        secure: true /*  process.env.NODE_ENV === "production" */,
+        secure: process.env.NODE_ENV === "production",
         sameSite: "none",
         maxAge: 3 * 24 * 60 * 60 * 1000,
       });
@@ -84,7 +87,7 @@ router.post(
     } catch (err) {
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === "P2002"
+        err.code === NOT_UNIQUE_ERROR_CODE
       ) {
         return res.status(409).json({
           code: "EMAIL_ALREADY_EXISTS",
@@ -126,7 +129,7 @@ router.post(
       );
       res.cookie("token", token, {
         httpOnly: true,
-        secure: true /* process.env.NODE_ENV === "production" */,
+        secure: process.env.NODE_ENV === "production",
         sameSite: "none",
         maxAge: 3 * 24 * 60 * 60 * 1000,
       });
@@ -205,7 +208,7 @@ router.post(
         return res.status(400).json({ message: "Invalid reset token" });
       }
 
-      const hashed = await bcrypt.hash(newPassword, 10);
+      const hashed = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
 
       await prisma.uzivatele.update({
         where: { id: user.id },

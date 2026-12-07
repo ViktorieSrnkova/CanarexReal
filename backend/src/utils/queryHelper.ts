@@ -1,3 +1,5 @@
+import { MAX_INT } from "../constants";
+
 export const toQueryString = (value: unknown) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
   return typeof rawValue === "string" ? rawValue.trim() : "";
@@ -10,7 +12,7 @@ export const toNumberFilter = (value: unknown) => {
   const numberValue = Number(normalized);
   return Number.isSafeInteger(numberValue) &&
     numberValue >= 0 &&
-    numberValue <= 2147483647
+    numberValue <= MAX_INT
     ? numberValue
     : undefined;
 };
@@ -71,7 +73,7 @@ export const toNumberArray = (value: unknown, min = 1): number[] => {
     )
     .filter((v) => typeof v === "string" && /^\d+$/.test(v.trim()))
     .map(Number)
-    .filter((v) => Number.isSafeInteger(v) && v >= min && v <= 2147483647);
+    .filter((v) => Number.isSafeInteger(v) && v >= min && v <= MAX_INT);
 };
 
 export const toValidNumber = (value: unknown): number | undefined => {

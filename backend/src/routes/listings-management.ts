@@ -26,12 +26,24 @@ import {
 } from "../services/listings/adminListingFilters.js";
 import { toQueryString } from "../utils/queryHelper.js";
 import { trimOrNull, requireTrimmedString } from "../utils/stringHelpers.js";
-import { LANG_CODE_TO_ID } from "../config/languages.js";
+import { CZECH_LANG_ID, LANG_CODE_TO_ID } from "../config/languages.js";
+import { MAX_ADMIN_LIMIT } from "../constants/pagination.js";
+import { SPAIN_ID } from "../constants.js";
+
+const MEDIA_ERRORS = [
+  "INVALID_GALLERY_STATE",
+  "INVALID_EXISTING_IMAGE",
+  "INVALID_NEW_IMAGE",
+  "INVALID_MAIN_IMAGE",
+];
 
 const router = Router();
 router.use(requireRole([1, 3]));
 
-const paginationSchema = createPaginationSchema(500, 500);
+const paginationSchema = createPaginationSchema(
+  MAX_ADMIN_LIMIT,
+  MAX_ADMIN_LIMIT,
+);
 
 router.get("/filter-options", async (_req, res) => {
   try {
@@ -49,7 +61,7 @@ router.get("/filter-options", async (_req, res) => {
         nazev: true,
         piktogramy_preklady: {
           where: {
-            jazyky_id: 2,
+            jazyky_id: CZECH_LANG_ID,
           },
           select: {
             nazev: true,
@@ -304,7 +316,7 @@ router.get("/", async (req, res) => {
             kod: true,
             statusy_preklady: {
               where: {
-                jazyky_id: 2,
+                jazyky_id: CZECH_LANG_ID,
               },
               select: {
                 nazev: true,
@@ -320,7 +332,7 @@ router.get("/", async (req, res) => {
             kod: true,
             typy_nemovitosti_preklady: {
               where: {
-                jazyky_id: 2,
+                jazyky_id: CZECH_LANG_ID,
               },
               select: {
                 nazev: true,
@@ -338,7 +350,7 @@ router.get("/", async (req, res) => {
                 nazev: true,
                 piktogramy_preklady: {
                   where: {
-                    jazyky_id: 2,
+                    jazyky_id: CZECH_LANG_ID,
                   },
                   select: {
                     nazev: true,
@@ -480,7 +492,6 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
         });
       }
 
-      // Aktualizace existujících obrázků
       for (const image of existingImages) {
         const existingImage = currentGallery.find(
           (item) => item.id === image.id,
@@ -490,7 +501,6 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
           throw new Error("INVALID_EXISTING_IMAGE");
         }
 
-        // Hlavní médium musí být obrázek
         if (
           image.order === 0 &&
           !(existingImage.mime_typ ?? "image/webp").startsWith("image/")
@@ -507,7 +517,6 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
           },
         });
 
-        // Aktualizace alternativních textů
         for (const alt of image.alts) {
           await tx.obrazky_preklady.upsert({
             where: {
@@ -528,7 +537,6 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
         }
       }
 
-      // Přiřazení nových médií
       for (const image of newImages) {
         const uploadedImage = await tx.obrazky.findFirst({
           where: {
@@ -547,7 +555,6 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
           throw new Error("INVALID_NEW_IMAGE");
         }
 
-        // Hlavní médium nesmí být video
         if (
           image.order === 0 &&
           !uploadedImage.mime_typ?.startsWith("image/")
@@ -573,7 +580,6 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
           throw new Error("INVALID_NEW_IMAGE");
         }
 
-        // Uložení alternativních textů
         for (const alt of image.alts) {
           await tx.obrazky_preklady.upsert({
             where: {
@@ -606,14 +612,7 @@ router.put("/gallery/save", validateBody(gallerySchema), async (req, res) => {
         });
       }
 
-      if (
-        [
-          "INVALID_GALLERY_STATE",
-          "INVALID_EXISTING_IMAGE",
-          "INVALID_NEW_IMAGE",
-          "INVALID_MAIN_IMAGE",
-        ].includes(err.message)
-      ) {
+      if (MEDIA_ERRORS.includes(err.message)) {
         return res.status(400).json({
           code: err.message,
           message: "Invalid gallery media",
@@ -1005,7 +1004,6 @@ router.delete("/:id", async (req, res) => {
         throw new Error("LISTING_NOT_FOUND");
       }
 
-      // Odpojení médií a označení pro cron cleanup
       await tx.obrazky.updateMany({
         where: {
           inzeraty_id: id,
@@ -1017,12 +1015,10 @@ router.delete("/:id", async (req, res) => {
         },
       });
 
-      // Odstranění nemovitosti
       await tx.inzeraty.delete({
         where: { id },
       });
 
-      // Aktualizace pořadí zbývajících nemovitostí
       await tx.inzeraty.updateMany({
         where: {
           poradi: {
@@ -1128,7 +1124,7 @@ router.put("/:id", validateBody(editListingSchema), async (req, res) => {
             lat: body.address.lat,
             lng: body.address.lon,
             cela_adresa: body.address.label,
-            staty_id: 1,
+            staty_id: SPAIN_ID,
             komplex: body.komplex,
             oblast_prodeje: body.oblast_prodeje,
           },

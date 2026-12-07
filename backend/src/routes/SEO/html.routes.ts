@@ -3,6 +3,7 @@ import { Router, type RequestHandler } from "express";
 import { resolvePageMetadata } from "../../services/SEO/resolvePageMetadata.service.js";
 import { renderHtml } from "../../services/SEO/html.service.js";
 import { pagePathSchema } from "../../validation/seo.schema.js";
+import { PATH_NAME_LIMIT } from "../../constants.js";
 
 const router = Router();
 
@@ -11,7 +12,7 @@ const renderPage: RequestHandler = async (req, res) => {
     const pathname =
       req.path === "/__render-page" ? req.get("X-Original-Path") : req.path;
 
-    if (!pathname || pathname.length > 2048) {
+    if (!pathname || pathname.length > PATH_NAME_LIMIT) {
       return res.status(400).send("Invalid page path");
     }
 

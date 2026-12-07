@@ -8,6 +8,7 @@ import {
   toNumberOrRangeFilter,
   toNumberRangeFilter,
 } from "../../utils/queryHelper.js";
+import { CZECH_LANG_ID } from "../../constants.js";
 
 export const PROPERTY_TYPE_CODES = new Set([
   "apartman",
@@ -37,7 +38,7 @@ export const buildSearchWhere = (
             {
               statusy_preklady: {
                 some: {
-                  jazyky_id: 2,
+                  jazyky_id: CZECH_LANG_ID,
                   nazev: containsText(query),
                 },
               },
@@ -54,7 +55,7 @@ export const buildSearchWhere = (
             {
               typy_nemovitosti_preklady: {
                 some: {
-                  jazyky_id: 2,
+                  jazyky_id: CZECH_LANG_ID,
                   nazev: containsText(query),
                 },
               },
@@ -73,7 +74,7 @@ export const buildSearchWhere = (
                 {
                   piktogramy_preklady: {
                     some: {
-                      jazyky_id: 2,
+                      jazyky_id: CZECH_LANG_ID,
                       nazev: containsText(query),
                     },
                   },

@@ -1,3 +1,5 @@
+import { MAX_INT } from "../constants";
+
 export function parsePublicId(value: unknown): number | null {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
     return null;
@@ -5,7 +7,7 @@ export function parsePublicId(value: unknown): number | null {
 
   const id = Number(value);
 
-  if (!Number.isSafeInteger(id) || id > 2147483647) {
+  if (!Number.isSafeInteger(id) || id > MAX_INT) {
     return null;
   }
 

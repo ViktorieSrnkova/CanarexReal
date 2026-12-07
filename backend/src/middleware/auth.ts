@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { idSchema } from "../validation/common.schema.js";
+import { JWT_ALGORITHM } from "../constants/auth.js";
 
 export const jwtPayloadSchema = z.object({
   userId: idSchema,
@@ -24,7 +25,7 @@ function getBearerToken(authorization: string | undefined): string | undefined {
 
 function verifyToken(token: string): JwtPayload {
   const payload = jwt.verify(token, process.env.JWT_SECRET!, {
-    algorithms: ["HS256"],
+    algorithms: [JWT_ALGORITHM],
   });
 
   return jwtPayloadSchema.parse(payload);
@@ -84,7 +85,7 @@ export function requireUser(
 
 export function optionalUser(
   req: AuthRequest,
-  res: Response,
+  _res: Response,
   next: NextFunction,
 ) {
   const token = req.cookies?.token || getBearerToken(req.headers.authorization);

@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { MAX_INT } from "../constants";
 
 const numberFilter = z
   .string()
   .trim()
   .regex(/^\d+$/)
   .transform(Number)
-  .pipe(z.number().int().min(0).max(2147483647));
+  .pipe(z.number().int().min(0).max(MAX_INT));
 
 const positiveNumberFilter = numberFilter.pipe(z.number().min(1));
 
@@ -24,7 +25,7 @@ const numberListFilter = (min: number) =>
             .string()
             .regex(/^\d+$/)
             .transform(Number)
-            .pipe(z.number().int().min(min).max(2147483647)),
+            .pipe(z.number().int().min(min).max(MAX_INT)),
         )
         .min(1)
         .max(100),

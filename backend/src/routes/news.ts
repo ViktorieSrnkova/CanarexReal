@@ -10,10 +10,17 @@ import { getPublicMediaUrl } from "../utils/mediaUrls.js";
 import { parsePublicId } from "../utils/parsePublicId.js";
 import { CZECH_LANG_ID } from "../constants.js";
 import { createPaginationSchema } from "../utils/createPaginationSchema.js";
+import {
+  HALVED_PUBLIC_LIMIT,
+  MAX_PUBLIC_LIMIT,
+} from "../constants/pagination.js";
 
 const router = Router();
 router.use(detectLang);
-const paginationSchema = createPaginationSchema(6, 200);
+const paginationSchema = createPaginationSchema(
+  HALVED_PUBLIC_LIMIT,
+  MAX_PUBLIC_LIMIT,
+);
 
 router.get("/", async (req: PublicRequest, res) => {
   try {

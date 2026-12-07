@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { MAX_INT } from "../constants";
 
-export const idSchema = z.number().int().min(1).max(2147483647);
+export const idSchema = z.number().int().min(1).max(MAX_INT);
 
 export const favoriteSchema = z.object({
   listing_id: idSchema,
@@ -19,6 +20,6 @@ export const visibilitySchema = z.object({
 });
 
 export const orderSchema = z.object({
-  listingId: z.number().int().min(1).max(2147483647),
-  to: z.number().int().min(1).max(2147483647),
+  listingId: z.number().int().min(1).max(MAX_INT),
+  to: z.number().int().min(1).max(MAX_INT),
 });

@@ -9,6 +9,8 @@ import {
   changePasswordSchema,
   profileSchema,
 } from "../validation/profile.schema.js";
+import { BCRYPT_SALT_ROUNDS } from "../constants.js";
+import { NOT_UNIQUE_ERROR_CODE } from "../constants/prisma.js";
 
 const router = Router();
 
@@ -119,7 +121,7 @@ router.patch(
         });
       }
 
-      const newHash = await bcrypt.hash(newPassword, 12);
+      const newHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
 
       await prisma.uzivatele.update({
         where: {
@@ -195,7 +197,7 @@ router.patch(
 
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === "P2002"
+        err.code === NOT_UNIQUE_ERROR_CODE
       ) {
         return res.status(409).json({
           code: "EMAIL_ALREADY_EXISTS",

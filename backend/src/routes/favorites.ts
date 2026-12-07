@@ -12,11 +12,15 @@ import { CZECH_LANG_ID } from "../constants.js";
 import { createPaginationSchema } from "../utils/createPaginationSchema.js";
 import { validateBody } from "../middleware/validate.js";
 import { favoriteSchema } from "../validation/common.schema.js";
+import {
+  FULL_PUBLIC_LIMIT,
+  MAX_PUBLIC_LIMIT,
+} from "../constants/pagination.js";
 
 const router = Router();
 
 router.use(requireUser);
-const paginationSchema = createPaginationSchema(12, 200);
+const paginationSchema = createPaginationSchema();
 
 router.post(
   "/",

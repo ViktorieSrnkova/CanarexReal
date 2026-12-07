@@ -45,7 +45,6 @@ export async function resolvePageMetadata(
 
   const fixedPath = pagePath ? `/${pagePath}` : "";
 
-  // Pevné stránky
   const fixedMetadata = getFixedPageMetadata(fixedPath, lang);
 
   if (fixedMetadata) {
@@ -55,7 +54,6 @@ export async function resolvePageMetadata(
     };
   }
 
-  // Dynamické detaily
   if (segments.length === 4) {
     const section = segments[2];
     const rawId = segments[3];

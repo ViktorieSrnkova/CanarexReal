@@ -5,6 +5,7 @@ import {
   getQueryArray,
   toQueryString,
 } from "../../utils/queryHelper.js";
+import { SOLD_STATUS_ID } from "../../constants.js";
 
 export const SORT_MAP = {
   price_asc: { cena_v_eur: "asc" },
@@ -71,7 +72,7 @@ export const buildPublicListingsFilterFromQuery = (
   const hideSold = toQueryString(query.hideSold) === "true";
 
   if (hideSold) {
-    where.statusy_id = { not: 2 };
+    where.statusy_id = { not: SOLD_STATUS_ID };
   }
   return where;
 };

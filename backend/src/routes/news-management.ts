@@ -16,9 +16,10 @@ import { parsePublicId } from "../utils/parsePublicId.js";
 import { createNewsSchema, editNewsSchema } from "../validation/news.schema.js";
 import { validateBody } from "../middleware/validate.js";
 import { z } from "zod";
+import { ADMIN_ROLES } from "../constants/roles.js";
 
 const router = Router();
-router.use(requireRole([1, 3]));
+router.use(requireRole(ADMIN_ROLES));
 
 const langIdMap: Record<string, number> = {
   cs: 2,

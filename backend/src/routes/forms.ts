@@ -17,6 +17,8 @@ import { validateBody } from "../middleware/validate.js";
 import { checkHoneypot } from "../middleware/checkHoneypot.js";
 import { VISIBLE_LISTINGS } from "../services/SEO/publishedContent.service.js";
 import { Prisma } from "@prisma/client";
+import { FOREIGN_KEY_ERROR_CODE } from "../constants/prisma.js";
+import { INFO_FOR_LISTING_TYPE } from "../constants.js";
 
 const router = Router();
 router.use(detectLang);
@@ -30,7 +32,7 @@ router.post(
   async (req: AuthRequest & PublicRequest, res) => {
     try {
       const payload = req.body;
-      if (payload.what === 2) {
+      if (payload.what === INFO_FOR_LISTING_TYPE) {
         const listing = await prisma.inzeraty.findFirst({
           where: {
             index: payload.index,
@@ -214,7 +216,7 @@ router.post(
     } catch (err) {
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === "P2003"
+        err.code === FOREIGN_KEY_ERROR_CODE
       ) {
         return res.status(400).json({
           message: "Invalid form reference",
