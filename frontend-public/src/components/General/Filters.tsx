@@ -98,7 +98,8 @@ function Filters({
       : t("listings.filterMap");
 
   const SORT_OPTIONS = [
-    { label: t("listings.newest"), value: "date" },
+    { label: t("listings.default"), value: "default" },
+    { label: t("listings.newest"), value: "newest" },
     { label: t("listings.lowestPrice"), value: "price_asc" },
     { label: t("listings.highestPrice"), value: "price_desc" },
   ] as const;
