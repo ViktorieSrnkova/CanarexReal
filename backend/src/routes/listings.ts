@@ -30,7 +30,6 @@ import { getFxRates } from "../services/fxRates.service.js";
 import {
   FULL_PUBLIC_LIMIT,
   HALVED_PUBLIC_LIMIT,
-  MAX_PUBLIC_LIMIT,
 } from "../constants/pagination.js";
 
 const router = Router();
