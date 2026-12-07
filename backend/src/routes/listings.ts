@@ -50,7 +50,7 @@ router.get("/fx-rates", async (_req, res) => {
   }
 });
 
-router.get("/ranges", async (req, res) => {
+router.get("/ranges", async (_req, res) => {
   try {
     const { _min, _max } = await prisma.inzeraty.aggregate({
       where: VISIBLE_LISTINGS,

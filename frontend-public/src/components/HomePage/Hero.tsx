@@ -3,8 +3,13 @@ import { useT } from "../../i18n";
 import Button from "../General/Button";
 import "../../styles/components/hero.css";
 import { useLang } from "../../hooks/i18n/useLang";
+import { preload } from "react-dom";
 
 const Hero = () => {
+  preload("/pages/hero4.webp", {
+    as: "image",
+    fetchPriority: "high",
+  });
   const t = useT();
   const actions = t<
     {
@@ -12,6 +17,7 @@ const Hero = () => {
       href: string;
     }[]
   >("homepage.hero.actions");
+
   const { lang } = useLang();
   return (
     <section className="hp-hero" aria-labelledby="uvod">
