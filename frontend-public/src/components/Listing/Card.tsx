@@ -121,7 +121,7 @@ function Card(props: Props) {
         </div>
       </div>
       <div className="card-second-row">
-        <h4>{props.titulek} </h4>
+        <h3 className="card-title">{props.titulek} </h3>
       </div>
       <div className="card-third-row">
         <div className="property-type-card">

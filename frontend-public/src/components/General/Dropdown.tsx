@@ -1,3 +1,4 @@
+import { useT } from "../../i18n";
 import "../../styles/general/dropdown.css";
 
 type DropdownOption<T extends string | number = string | number> = {
@@ -20,12 +21,14 @@ function Dropdown<T extends string | number>({
   placeholder,
   label,
 }: Props<T>) {
+  const t = useT();
   return (
     <div className="dropdown-wrapper">
       <label htmlFor="select">{label}</label>
       <select
         id="select"
         value={String(value)}
+        aria-label={t("listings.sortLabel")}
         onChange={(e) => {
           const selected = options.find(
             (o) => String(o.value) === e.target.value,

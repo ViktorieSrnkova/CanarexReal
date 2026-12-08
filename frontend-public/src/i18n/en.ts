@@ -113,6 +113,10 @@ export const en = {
     max50: "Maximum 50 characters allowed",
     max20: "Maximum 20 characters allowed",
     pwdLength: "Password must be at least 6 characters long",
+    minPrice: "Minimum Price",
+    maxPrice: "Maximum Price",
+    minSize: "Minimum Size",
+    maxSize: "Maximum Size",
   },
   property_type: {
     vila: "Villa",

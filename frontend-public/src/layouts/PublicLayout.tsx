@@ -32,19 +32,18 @@ export default function PublicLayout() {
         <header className={`layout__header ${isScrolled ? "scrolled" : ""}`}>
           <Header />
         </header>
-
-        <main className="layout__main">
-          <div className="layout__content">
-            <Suspense fallback={null}>
+        <Suspense fallback={<div className="layout__loading" />}>
+          <main className="layout__main">
+            <div className="layout__content">
               <Outlet />
-            </Suspense>
-          </div>
-        </main>
+            </div>
+          </main>
 
-        <footer className="layout__footer">
-          <Footer />
-          <FloatingMobileActions />
-        </footer>
+          <div className="layout__footer">
+            <Footer />
+            <FloatingMobileActions />
+          </div>
+        </Suspense>
       </div>
     </>
   );
