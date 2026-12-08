@@ -52,7 +52,7 @@ function Map({ lat, lng, zoom, height, contact }: Props) {
       <TileLayer
         attribution="&copy; OpenStreetMap"
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        detectRetina={true}
+        detectRetina={false}
       />
 
       <Marker position={position} icon={redIcon} />

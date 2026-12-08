@@ -10,6 +10,10 @@ type Props = {
   phoneSecondary?: string;
   email?: string;
   image: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   alt: string;
   flagPath?: string[];
   flagAlts?: string[];
@@ -22,12 +26,14 @@ function Medalion(props: Props) {
         <div className="medalion-blue-pettal">
           <img
             src={props.image}
+            srcSet={props.imageSrcSet}
+            sizes={props.imageSizes}
             alt={props.alt}
-            loading="eager"
-            width={200}
-            height={240}
+            loading="lazy"
+            width={props.imageWidth ?? 200}
+            height={props.imageHeight ?? 240}
             className="medalion-image"
-            fetchPriority="high"
+            fetchPriority="auto"
           />
 
           <div className="medalion-person">
