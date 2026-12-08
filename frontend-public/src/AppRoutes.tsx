@@ -12,8 +12,8 @@ const GDPR = lazy(() => import("./pages/GDPR"));
 const Map = lazy(() => import("./pages/Map"));
 const Mortgage = lazy(() => import("./pages/Mortgage"));
 const News = lazy(() => import("./pages/News"));
-const Services = lazy(() => import("./pages/Services"));
-const SingleNews = lazy(() => import("./pages/SingleNews"));
+/* const Services = lazy(() => import("./pages/Services"));
+ */ const SingleNews = lazy(() => import("./pages/SingleNews"));
 import { LangGuard } from "./components/SEO/LangGuard";
 import type { FxRates } from "./types/general";
 import { RangesContext, type Ranges } from "./RangesContext";
@@ -33,6 +33,7 @@ const LegacyListingNotFound = lazy(
 import { useLocation } from "react-router-dom";
 import { getBrowserLanguage } from "./utils/browserLanguage";
 import Contact from "./pages/Contact";
+import Services from "./pages/Services";
 
 function ListingDetailRoute() {
   const { lang, index } = useParams();
