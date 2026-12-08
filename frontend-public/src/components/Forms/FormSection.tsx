@@ -1,4 +1,4 @@
-import BaseForm from "./BaseForm";
+/* import BaseForm from "./BaseForm"; */
 import { useT } from "../../i18n";
 
 const FormSection = () => {
@@ -12,7 +12,13 @@ const FormSection = () => {
       <div className="wrap">
         <p className="eyebrow">{t("form.subtitleInq")}</p>
         <h2 style={{ marginBottom: "2rem" }}>{t("form.titleInq")}</h2>
-        <BaseForm from={3} what={3} />
+        {/*  <BaseForm from={3} what={3} /> */}
+        <div
+          style={{
+            minHeight: "800px",
+            width: "100%",
+          }}
+        />
       </div>
     </section>
   );
