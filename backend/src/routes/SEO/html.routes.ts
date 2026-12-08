@@ -4,6 +4,8 @@ import { resolvePageMetadata } from "../../services/SEO/resolvePageMetadata.serv
 import { renderHtml } from "../../services/SEO/html.service.js";
 import { pagePathSchema } from "../../validation/seo.schema.js";
 import { PATH_NAME_LIMIT } from "../../constants.js";
+import { getLangId } from "../../config/languages.js";
+import { getFirstListingPreload } from "../../services/listingPreload.service.js";
 
 const router = Router();
 
@@ -25,6 +27,25 @@ const renderPage: RequestHandler = async (req, res) => {
     }
 
     const { status, metadata } = await resolvePageMetadata(resultPath.data);
+
+    const normalizedPath = resultPath.data.replace(/\/+$/, "");
+
+    const originalUrl = new URL(
+      req.get("X-Original-Path") || req.originalUrl,
+      "https://canarexreal.com",
+    );
+
+    if (
+      status === 200 &&
+      normalizedPath === `/${metadata.lang}/listings` &&
+      originalUrl.search === ""
+    ) {
+      const preload = await getFirstListingPreload(getLangId(metadata.lang));
+
+      if (preload) {
+        metadata.preloadImages = [...(metadata.preloadImages ?? []), preload];
+      }
+    }
 
     const html = await renderHtml(metadata);
 

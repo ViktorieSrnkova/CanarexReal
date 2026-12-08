@@ -23,3 +23,30 @@ export const HERO_IMAGE_PRELOADS: ResponsiveImagePreload[] = [
     sizes: "(min-width: 1760px) 1760px, 100vw",
   },
 ];
+export function getListingImagePreload(
+  url: string,
+): ResponsiveImagePreload | undefined {
+  const origin = "https://media.canarexreal.com";
+
+  if (
+    !url.startsWith(`${origin}/properties/`) ||
+    !/\.(jpe?g|png|webp|avif)$/i.test(url)
+  ) {
+    return undefined;
+  }
+
+  const path = url.slice(origin.length);
+
+  return {
+    srcSet: [480, 768, 1120]
+      .map(
+        (width) =>
+          `${origin}/cdn-cgi/image/` +
+          `width=${width},quality=80,` +
+          `format=auto,fit=scale-down${path} ${width}w`,
+      )
+      .join(", "),
+
+    sizes: "(max-width: 500px) 100vw, 21rem",
+  };
+}
