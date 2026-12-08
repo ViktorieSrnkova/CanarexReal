@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   TouchEvent as ReactTouchEvent,
   TransitionEvent as ReactTransitionEvent,
@@ -12,6 +6,10 @@ import type {
 
 import "../../styles/listing/gallery.css";
 import ShimmerLoader from "../General/ShimmerLoader";
+import {
+  getGalleryMainProps,
+  getGalleryThumbProps,
+} from "../../utils/optimizedImage";
 
 type GalleryProp = {
   id: number;
@@ -30,7 +28,6 @@ const SWIPE_DURATION = 300;
 export default function ListingGallery({ imagesProp, index }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
 
   // Lightbox swipe
   const [dragX, setDragX] = useState(0);
@@ -73,8 +70,12 @@ export default function ListingGallery({ imagesProp, index }: Props) {
   }, [count]);
 
   // Posouvání aktivní miniatury do viditelné oblasti
-  useLayoutEffect(() => {
-    if (!activeThumbRef.current) return;
+  const previousThumbIndex = useRef(0);
+
+  useEffect(() => {
+    if (previousThumbIndex.current === safeIndex) return;
+
+    previousThumbIndex.current = safeIndex;
 
     const frame = requestAnimationFrame(() => {
       activeThumbRef.current?.scrollIntoView({
@@ -101,41 +102,20 @@ export default function ListingGallery({ imagesProp, index }: Props) {
 
   // Načtení první fotografie pro skeleton
 
-  useEffect(() => {
-    let cancelled = false;
+  const [failedImages, setFailedImages] = useState<Set<string>>(
+    () => new Set(),
+  );
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoaded(false);
+  const markImageFailed = (key: string) => {
+    setFailedImages((previous) => {
+      if (previous.has(key)) return previous;
 
-    if (!images.length) return;
+      const next = new Set(previous);
+      next.add(key);
 
-    const first = images[0];
-
-    if (first.mimeType?.startsWith("video/")) {
-      setLoaded(true);
-      return;
-    }
-
-    const img = new Image();
-
-    const finish = () => {
-      if (!cancelled) setLoaded(true);
-    };
-
-    img.onload = finish;
-    img.onerror = finish;
-    img.src = first.url;
-
-    if (img.complete) {
-      finish();
-    }
-
-    return () => {
-      cancelled = true;
-      img.onload = null;
-      img.onerror = null;
-    };
-  }, [images]);
+      return next;
+    });
+  };
 
   // Klávesnice v lightboxu
   useEffect(() => {
@@ -306,7 +286,7 @@ export default function ListingGallery({ imagesProp, index }: Props) {
   if (!count) return null;
 
   return (
-    <div className={`gallery ${!loaded ? "gallery--loading" : ""}`}>
+    <div className="gallery">
       {isOpen && (
         <div
           className="lightbox"
@@ -425,9 +405,17 @@ export default function ListingGallery({ imagesProp, index }: Props) {
             />
           ) : (
             <img
-              src={activeImage.url}
+              key={activeImage.url}
+              {...(failedImages.has(`main:${activeImage.url}`)
+                ? { src: activeImage.url }
+                : getGalleryMainProps(activeImage.url))}
               className="gallery-media"
               alt={activeImage.alt || ""}
+              loading="eager"
+              fetchPriority={safeIndex === 0 ? "high" : "auto"}
+              onError={() => {
+                markImageFailed(`main:${activeImage.url}`);
+              }}
             />
           )}
         </div>
@@ -480,11 +468,17 @@ export default function ListingGallery({ imagesProp, index }: Props) {
               </>
             ) : (
               <ShimmerLoader
-                key={img.url}
+                key={`${img.url}-${failedImages.has(`thumb:${img.url}`)}`}
+                {...(failedImages.has(`thumb:${img.url}`)
+                  ? { src: img.url }
+                  : getGalleryThumbProps(img.url))}
                 loading="lazy"
-                src={img.url}
+                fetchPriority="low"
                 alt={img.alt || ""}
                 className="thumb"
+                onError={() => {
+                  markImageFailed(`thumb:${img.url}`);
+                }}
               />
             )}
           </div>

@@ -15,7 +15,7 @@ export const ExpandableDescription: React.FC<Props> = ({ content }) => {
 
   return (
     <div className="description-wrapper expandable-desc">
-      <h3>{t("listing.description")}</h3>
+      <h2 className="listing-titles">{t("listing.description")}</h2>
 
       <div className={expanded ? "det-content expanded" : "det-content"}>
         <ContentRenderer data={content} />

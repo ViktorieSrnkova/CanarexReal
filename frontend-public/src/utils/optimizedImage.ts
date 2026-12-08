@@ -38,3 +38,30 @@ export function getCardImageProps(url: string) {
     sizes: "(max-width: 500px) 100vw, 21rem",
   };
 }
+export function getGalleryThumbProps(url: string) {
+  if (!canOptimizeImage(url)) {
+    return { src: url };
+  }
+
+  return {
+    src: optimizedImage(url, 320, 75),
+    srcSet: [160, 320, 480]
+      .map((width) => `${optimizedImage(url, width, 75)} ${width}w`)
+      .join(", "),
+    sizes: "(max-width: 780px) 120px, (max-width: 1100px) 148px, 240px",
+  };
+}
+
+export function getGalleryMainProps(url: string) {
+  if (!canOptimizeImage(url)) {
+    return { src: url };
+  }
+
+  return {
+    src: optimizedImage(url, 1120),
+    srcSet: [480, 768, 1120, 1600]
+      .map((width) => `${optimizedImage(url, width)} ${width}w`)
+      .join(", "),
+    sizes: "(max-width: 780px) 100vw, 800px",
+  };
+}
