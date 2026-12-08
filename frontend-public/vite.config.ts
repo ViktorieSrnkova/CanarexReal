@@ -8,7 +8,6 @@ export default defineConfig({
     modulePreload: {
       polyfill: true,
     },
-    manifest: true,
     rolldownOptions: {
       output: {
         codeSplitting: {
