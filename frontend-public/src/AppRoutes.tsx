@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import PublicLayout from "./layouts/PublicLayout";
 import PageSEO from "./components/SEO/PageSEO";
-const HomePage = lazy(() => import("./pages/HomePage"));
+import HomePage from "./pages/HomePage";
 
 const Contact = lazy(() => import("./pages/Contact"));
 const Listings = lazy(() => import("./pages/Listings"));
