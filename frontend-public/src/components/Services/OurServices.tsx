@@ -47,7 +47,7 @@ const OurServices = () => {
               <div className="services-cards">
                 {sections.splice(0, 2).map((section, index) => (
                   <article className="services-card " key={index}>
-                    <h3>{section.subtitle}</h3>
+                    <h2>{section.subtitle}</h2>
                     {section.p1 !== "" && <p>{section.p1}</p>}
                     {section.listTitle !== "" && <p>{section.listTitle}</p>}
                     <ul>
@@ -73,7 +73,7 @@ const OurServices = () => {
                 <div className="services-cards reverse">
                   {sections.splice(0, 2).map((section, index) => (
                     <article className="services-card padded" key={index}>
-                      <h3>{section.subtitle}</h3>
+                      <h2>{section.subtitle}</h2>
                       {section.p1 !== "" && <p>{section.p1}</p>}
                       {section.listTitle !== "" && <p>{section.listTitle}</p>}
                       <ul>
@@ -96,7 +96,7 @@ const OurServices = () => {
                 />
                 {sections.splice(0, 1).map((section, index) => (
                   <article className="services-card under-pic" key={index}>
-                    <h3>{section.subtitle}</h3>
+                    <h2>{section.subtitle}</h2>
                     {section.p1 !== "" && <p>{section.p1}</p>}
                     {section.listTitle !== "" && <p>{section.listTitle}</p>}
                     <ul>
@@ -127,7 +127,7 @@ const OurServices = () => {
               <div className="services-cards">
                 {sections.splice(0, 1).map((section, index) => (
                   <article className="services-card bordered " key={index}>
-                    <h3>{section.subtitle}</h3>
+                    <h2>{section.subtitle}</h2>
                     {section.p1 !== "" && <p>{section.p1}</p>}
                     {section.listTitle !== "" && <p>{section.listTitle}</p>}
                     <ul>
@@ -154,7 +154,7 @@ const OurServices = () => {
               <div className="services-cards">
                 {sections.splice(0, 1).map((section, index) => (
                   <article className="services-card bordered" key={index}>
-                    <h3>{section.subtitle}</h3>
+                    <h2>{section.subtitle}</h2>
                     {section.p1 !== "" && <p>{section.p1}</p>}
                     {section.listTitle !== "" && <p>{section.listTitle}</p>}
                     <ul>
@@ -185,7 +185,7 @@ const OurServices = () => {
           <div className="pad less-pad-b">
             {sections.splice(0, 1).map((section, index) => (
               <article className="services-card bordered" key={index}>
-                <h3>{section.subtitle}</h3>
+                <h2>{section.subtitle}</h2>
                 {section.p1 !== "" && <p>{section.p1}</p>}
                 {section.listTitle !== "" && <p>{section.listTitle}</p>}
                 <ul>
@@ -214,7 +214,7 @@ const OurServices = () => {
               <div className="services-cards">
                 {sections2.map((section, index) => (
                   <article className="services-card padded" key={index}>
-                    <h3>{section.subtitle}</h3>
+                    <h2>{section.subtitle}</h2>
                     <p>{section.p1}</p>
                     {section.p2 && <p>{section.p2}</p>}
                   </article>

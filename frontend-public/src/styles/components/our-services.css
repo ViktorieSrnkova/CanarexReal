@@ -65,9 +65,12 @@
   width: 100%;
 }
 
-.serv h3 {
+.serv h2 {
   margin-top: 0;
   margin-bottom: 1rem;
+  font:
+    400 1.688rem / 1.2 Georgia,
+    serif;
 }
 .serv article {
   border-top: 1px solid var(--line);
