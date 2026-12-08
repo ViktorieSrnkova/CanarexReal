@@ -2,14 +2,7 @@ import BaseForm from "../components/Forms/BaseForm";
 import Card from "../components/Listing/Card";
 import { useT, type Lang } from "../i18n";
 import { useParams, useLocation } from "react-router-dom";
-import {
-  useEffect,
-  useMemo,
-  useState,
-  lazy,
-  Suspense,
-  useLayoutEffect,
-} from "react";
+import { useEffect, useMemo, useState, useLayoutEffect } from "react";
 import type { ListingDetailResponse, ListingThumbnail } from "../types/rawApi";
 import { getListingDetail, getSimilarListings } from "../api/listings";
 import { useLang } from "../hooks/i18n/useLang";
@@ -26,21 +19,20 @@ import "../styles/pages/singlelisting.css";
 import { useFx } from "../FxContext";
 import Tooltip from "../components/General/Tooltip";
 import ListingGallery from "../components/Listing/Gallery";
-const Map = lazy(() => import("../components/General/Map"));
 import { ExpandableDescription } from "../components/Listing/ExpandableDescription";
 import GallerySkeleton from "../components/Listing/GallerySkeleton";
 import Favorite from "../components/General/Favorite";
-import { useListings } from "../hooks/useListings";
+import { addFavorite, removeFavorite } from "../api/favorites";
 import { useAuth } from "../Auth/authStore";
 import toast from "react-hot-toast";
 import Reviews from "../components/Reviews/Reviews";
-import useImagePreloader from "../hooks/useImagePreloader";
 import ContentRenderer from "../components/Editor/ContentRenderer";
 import { getMediaUrl } from "../utils/mediaUrls";
 import axios from "axios";
 import ListingNotFound from "../components/Errors/ListingNotFound";
 import { parsePublicId } from "../utils/parsePublicId";
 import RequestFailed from "../components/Errors/RequestFailed";
+import DeferredMap from "../components/General/DeferredMap";
 
 function SingleListing() {
   const t = useT();
@@ -55,7 +47,6 @@ function SingleListing() {
   const [hoveredIcon, setHoveredIcon] = useState<"like" | "copy" | null>(null);
   const [copied, setCopied] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-  const { toggleFavoriteApi } = useListings();
   const { user } = useAuth();
   type ListingError = "not-found" | "translation-not-found" | "request-failed";
 
@@ -135,7 +126,11 @@ function SingleListing() {
     setIsFavorite(!prev);
 
     try {
-      await toggleFavoriteApi(detail.id, prev);
+      if (prev) {
+        await removeFavorite(detail.id);
+      } else {
+        await addFavorite(detail.id);
+      }
       toast.success(prev ? t("favorites.removed") : t("favorites.added"));
     } catch {
       setIsFavorite(prev);
@@ -188,15 +183,6 @@ function SingleListing() {
       cancelled = true;
     };
   }, [detail?.index, langId, user]);
-
-  const imageUrls = useMemo(() => {
-    return (detail?.obrazky ?? [])
-      .filter((img) => !img.mime_typ?.startsWith("video/"))
-      .slice(0, 2)
-      .map(getMediaUrl);
-  }, [detail]);
-
-  useImagePreloader(imageUrls);
 
   if (listingError === "not-found") {
     return <ListingNotFound />;
@@ -479,7 +465,7 @@ function SingleListing() {
         <div className="wrap" id="map-scroll">
           <div className="lower-section">
             <div className="map-wrapper" id="listing-map">
-              <h3>{t("listing.location")}</h3>
+              <h2 className="listing-titles">{t("listing.location")}</h2>
               <div className="city">
                 <strong>{t("listing.city")}</strong>{" "}
                 <p>{detail?.adresy?.lokace}</p>
@@ -489,23 +475,11 @@ function SingleListing() {
                 <p>{formatLocation(detail?.adresy?.cela_adresa, lang)}</p>
               </div>
               {lat != null && lng != null && (
-                <Suspense
-                  fallback={
-                    <div
-                      className="skeleton skeleton-map"
-                      style={{
-                        width: "100%",
-                        height: "20rem",
-                      }}
-                    />
-                  }
-                >
-                  <Map height="20rem" lat={lat} lng={lng} zoom={12} />
-                </Suspense>
+                <DeferredMap height="20rem" lat={lat} lng={lng} zoom={12} />
               )}
             </div>
             <div className="details-wrapper">
-              <h3>{t("listing.detail")}</h3>
+              <h2 className="listing-titles">{t("listing.detail")}</h2>
               <ContentRenderer data={detContent} />
             </div>
           </div>

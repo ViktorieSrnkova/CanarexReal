@@ -41,7 +41,14 @@ function buildHead(metadata: PageMetadata): string {
   tags.push(`<title  >${escapeHtml(metadata.title)}</title>`);
 
   for (const origin of metadata.preconnectOrigins ?? []) {
-    tags.push(`<link rel="preconnect" href="${escapeHtml(origin)}" />`);
+    const crossorigin =
+      origin === "https://api.canarexreal.com"
+        ? ' crossorigin="anonymous"'
+        : "";
+
+    tags.push(
+      `<link rel="preconnect" href="${escapeHtml(origin)}"${crossorigin} />`,
+    );
   }
   if (metadata.preloadImage) {
     tags.push(

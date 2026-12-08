@@ -50,3 +50,30 @@ export function getListingImagePreload(
     sizes: "(max-width: 500px) 100vw, 21rem",
   };
 }
+export function getGalleryImagePreload(
+  url: string,
+): ResponsiveImagePreload | undefined {
+  const origin = "https://media.canarexreal.com";
+
+  if (
+    !url.startsWith(`${origin}/properties/`) ||
+    !/\.(jpe?g|png|webp|avif)$/i.test(url)
+  ) {
+    return undefined;
+  }
+
+  const path = url.slice(origin.length);
+
+  return {
+    srcSet: [480, 768, 1120, 1600]
+      .map(
+        (width) =>
+          `${origin}/cdn-cgi/image/` +
+          `width=${width},quality=80,` +
+          `format=auto,fit=scale-down${path} ${width}w`,
+      )
+      .join(", "),
+
+    sizes: "(max-width: 780px) 100vw, 800px",
+  };
+}

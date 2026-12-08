@@ -30,7 +30,10 @@ import type { PageMetadata } from "../../types/seo.js";
 
 import { PAGE_METADATA } from "../../config/pageMetadata.js";
 import { PAGE_ROUTES } from "../../config/pageRoutes.js";
-import { HERO_IMAGE_PRELOADS } from "../../config/imagePreloads.js";
+import {
+  getGalleryImagePreload,
+  HERO_IMAGE_PRELOADS,
+} from "../../config/imagePreloads.js";
 
 const SEO_TEXTS = {
   cs: {
@@ -127,6 +130,8 @@ export async function getListingMetadata(
       ? getPublicMediaUrl(image)
       : undefined;
 
+  const galleryPreload = ogImage ? getGalleryImagePreload(ogImage) : undefined;
+
   const canonical = buildAbsoluteUrl(buildListingPath(index, langId));
 
   const description = buildDescription(translation.popis, title);
@@ -175,7 +180,7 @@ export async function getListingMetadata(
     })),
 
     ogType: "website",
-
+    ...(galleryPreload ? { preloadImages: [galleryPreload] } : {}),
     jsonLd,
     preconnectOrigins: [MEDIA_ORIGIN, API_ORIGIN],
     ...(ogImage
