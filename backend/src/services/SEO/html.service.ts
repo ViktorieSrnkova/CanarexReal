@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { SEO_CONFIG } from "../../config/seo.js";
 import { BASE_URL } from "../../config/pageRoutes.js";
 import type { PageMetadata } from "../../types/seo.js";
+import path from "node:path";
 
 const SEO_PLACEHOLDER =
   /<meta\s+name="seo-placeholder"\s+content="true"\s*\/?>/i;
@@ -33,6 +34,78 @@ function meta(
   value: string,
 ): string {
   return `<meta ${attribute}="${escapeHtml(key)}" content="${escapeHtml(value)}"  />`;
+}
+type ManifestChunk = {
+  file: string;
+  imports?: string[];
+  css?: string[];
+};
+
+type ViteManifest = Record<string, ManifestChunk>;
+
+async function buildContactPreloads(manifestPath: string): Promise<string> {
+  try {
+    const manifest: ViteManifest = JSON.parse(
+      await readFile(manifestPath, "utf8"),
+    );
+
+    const visited = new Set<string>();
+    const existing = new Set<string>();
+    const scripts = new Set<string>();
+    const styles = new Set<string>();
+
+    function collectExisting(key: string) {
+      if (existing.has(key)) return;
+      existing.add(key);
+
+      const chunk = manifest[key];
+      if (!chunk) return;
+
+      for (const dependency of chunk.imports ?? []) {
+        collectExisting(dependency);
+      }
+    }
+
+    collectExisting("index.html");
+
+    function collect(key: string) {
+      if (visited.has(key) || existing.has(key)) return;
+      visited.add(key);
+
+      const chunk = manifest[key];
+      if (!chunk) return;
+
+      if (chunk.file.endsWith(".js")) {
+        scripts.add(chunk.file);
+      }
+
+      for (const css of chunk.css ?? []) {
+        styles.add(css);
+      }
+
+      for (const dependency of chunk.imports ?? []) {
+        collect(dependency);
+      }
+    }
+
+    collect("src/pages/Contact.tsx");
+
+    return [
+      ...Array.from(
+        scripts,
+        (file) =>
+          `<link rel="modulepreload" crossorigin href="/${escapeHtml(file)}" />`,
+      ),
+      ...Array.from(
+        styles,
+        (file) =>
+          `<link rel="preload" as="style" href="/${escapeHtml(file)}" />`,
+      ),
+    ].join("\n");
+  } catch (error) {
+    console.error("Contact preload failed:", error);
+    return "";
+  }
 }
 
 function buildHead(metadata: PageMetadata): string {
@@ -158,12 +231,29 @@ export async function renderHtml(metadata: PageMetadata): Promise<string> {
   if (!SEO_PLACEHOLDER.test(template)) {
     throw new Error("SEO placeholder missing in index.html");
   }
+  const isContact =
+    metadata.canonical != null &&
+    /^\/(?:cs|en|sk)\/contact\/?$/.test(
+      new URL(metadata.canonical, BASE_URL).pathname,
+    );
 
+  const contactPreloads = isContact
+    ? await buildContactPreloads(
+        path.join(
+          path.dirname(SEO_CONFIG.frontendIndexPath),
+          ".vite",
+          "manifest.json",
+        ),
+      )
+    : "";
   return template
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, "")
     .replace(
       /(<html\b[^>]*\blang=")[^"]*(")/i,
       (_match, start, end) => `${start}${metadata.lang}${end}`,
     )
-    .replace(SEO_PLACEHOLDER, () => buildHead(metadata));
+    .replace(
+      SEO_PLACEHOLDER,
+      () => `${buildHead(metadata)}\n${contactPreloads}`,
+    );
 }
