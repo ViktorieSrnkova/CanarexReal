@@ -3,7 +3,6 @@ import { useT } from "../../i18n";
 import Button from "../General/Button";
 import "../../styles/components/hero.css";
 import { useLang } from "../../hooks/i18n/useLang";
-import { preload } from "react-dom";
 
 const heroImage = {
   src: "/pages/hero4-1120.webp",
@@ -27,17 +26,6 @@ const mobileHeroImage = {
 };
 
 const Hero = () => {
-  const isMobile = window.matchMedia("(max-width: 760px)").matches;
-
-  const image = isMobile ? mobileHeroImage : heroImage;
-
-  preload(image.src, {
-    as: "image",
-    fetchPriority: "high",
-    imageSrcSet: image.srcSet,
-    imageSizes: image.sizes,
-  });
-
   const t = useT();
 
   const actions = t<
@@ -94,11 +82,13 @@ const Hero = () => {
               type="image/webp"
               srcSet={mobileHeroImage.srcSet}
               sizes={mobileHeroImage.sizes}
+              width={1037}
+              height={902}
             />
             <img
               {...heroImage}
-              width={1672}
-              height={941}
+              width={1600}
+              height={902}
               alt={t("homepage.hero.alt")}
               fetchPriority="high"
               loading="eager"

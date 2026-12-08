@@ -45,6 +45,25 @@ function buildHead(metadata: PageMetadata): string {
       `<link rel="preload" as="image" href="${escapeHtml(metadata.preloadImage)}" fetchpriority="high" />`,
     );
   }
+  for (const image of metadata.preloadImages ?? []) {
+    const attributes = [
+      'rel="preload"',
+      'as="image"',
+      'fetchpriority="high"',
+      `imagesrcset="${escapeHtml(image.srcSet)}"`,
+      `imagesizes="${escapeHtml(image.sizes)}"`,
+    ];
+
+    if (image.media) {
+      attributes.push(`media="${escapeHtml(image.media)}"`);
+    }
+
+    if (image.type) {
+      attributes.push(`type="${escapeHtml(image.type)}"`);
+    }
+
+    tags.push(`<link ${attributes.join(" ")} />`);
+  }
   if (metadata.description) {
     tags.push(meta("name", "description", metadata.description));
   }
