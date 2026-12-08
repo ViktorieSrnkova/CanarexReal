@@ -43,7 +43,7 @@ function buildHead(metadata: PageMetadata): string {
   for (const origin of metadata.preconnectOrigins ?? []) {
     const crossorigin =
       origin === "https://api.canarexreal.com"
-        ? ' crossorigin="anonymous"'
+        ? ' crossorigin="use-credentials"'
         : "";
 
     tags.push(

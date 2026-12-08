@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import PublicLayout from "./layouts/PublicLayout";
 import PageSEO from "./components/SEO/PageSEO";
-import HomePage from "./pages/HomePage";
+const HomePage = lazy(() => import("./pages/HomePage"));
 
 const Contact = lazy(() => import("./pages/Contact"));
 const Listings = lazy(() => import("./pages/Listings"));
@@ -26,8 +26,10 @@ const UserSettings = lazy(() => import("./pages/UserSettings"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Sponsors = lazy(() => import("./pages/Sponsors"));
 import { getDailyCache, setDailyCache } from "./utils/dailyCache";
-import Page404 from "./pages/404";
-import LegacyListingNotFound from "./components/Errors/LegacyListingNotFound";
+const Page404 = lazy(() => import("./pages/404"));
+const LegacyListingNotFound = lazy(
+  () => import("./components/Errors/LegacyListingNotFound"),
+);
 import { useLocation } from "react-router-dom";
 import { getBrowserLanguage } from "./utils/browserLanguage";
 
@@ -58,6 +60,11 @@ function RootRedirect() {
 }
 
 export default function AppRoutes() {
+  const { pathname } = useLocation();
+
+  const needsRates = /^\/(?:cs|en|sk)\/listings\/[^/]+\/?$/.test(pathname);
+
+  const needsRanges = /^\/(?:cs|en|sk)\/(?:listings|map)\/?$/.test(pathname);
   const [rates, setRates] = useState<FxRates | null>(() =>
     getDailyCache<FxRates>("fx-rates"),
   );
@@ -66,32 +73,41 @@ export default function AppRoutes() {
   );
 
   useEffect(() => {
-    if (rates !== null) return;
+    if (!needsRates || rates !== null) return;
+
     let cancelled = false;
 
     async function loadRates() {
       try {
         const data = await getFxRates();
+
         if (cancelled) return;
+
         setRates(data);
         setDailyCache("fx-rates", data);
       } catch (err) {
         console.error("Failed to load FX rates:", err);
       }
     }
+
     void loadRates();
+
     return () => {
       cancelled = true;
     };
-  }, [rates]);
+  }, [rates, needsRates]);
 
   useEffect(() => {
-    if (ranges !== null) return;
+    if (!needsRanges || ranges !== null) return;
+
     let cancelled = false;
+
     async function loadRanges() {
       try {
         const data = await getRanges();
+
         if (cancelled) return;
+
         const normalizedRanges: Ranges = {
           price: [data.min.cena_v_eur, data.max.cena_v_eur],
           size: [data.min.velikost, data.max.velikost],
@@ -103,12 +119,13 @@ export default function AppRoutes() {
         console.error("Failed to load ranges for filters:", err);
       }
     }
+
     void loadRanges();
 
     return () => {
       cancelled = true;
     };
-  }, [ranges]);
+  }, [ranges, needsRanges]);
 
   return (
     <>
