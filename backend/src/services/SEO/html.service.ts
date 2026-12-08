@@ -40,6 +40,9 @@ function buildHead(metadata: PageMetadata): string {
 
   tags.push(`<title  >${escapeHtml(metadata.title)}</title>`);
 
+  for (const origin of metadata.preconnectOrigins ?? []) {
+    tags.push(`<link rel="preconnect" href="${escapeHtml(origin)}" />`);
+  }
   if (metadata.preloadImage) {
     tags.push(
       `<link rel="preload" as="image" href="${escapeHtml(metadata.preloadImage)}" fetchpriority="high" />`,

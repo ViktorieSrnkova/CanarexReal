@@ -63,6 +63,7 @@ const BREADCRUMB_TEXTS = {
     news: "Zaujímavosti",
   },
 } as const;
+const MEDIA_ORIGIN = "https://media.canarexreal.com";
 function buildTitle(title: string): string {
   return `${title} | ${SEO_CONFIG.siteName}`;
 }
@@ -174,7 +175,7 @@ export async function getListingMetadata(
     ogType: "website",
 
     jsonLd,
-
+    preconnectOrigins: [MEDIA_ORIGIN],
     ...(ogImage
       ? {
           ogImage,
@@ -253,7 +254,7 @@ export async function getNewsMetadata(
     ogType: "article",
 
     jsonLd,
-
+    preconnectOrigins: [MEDIA_ORIGIN],
     ...(ogImage ? { ogImage, ogImageAlt: title } : {}),
   };
 }
@@ -295,6 +296,7 @@ export function getFixedPageMetadata(
     getWebsiteSchema(),
     getWebPageSchema(canonical, lang, text.title, text.description, pageType),
   );
+
   return {
     lang,
     title: text.title,
@@ -312,6 +314,9 @@ export function getFixedPageMetadata(
     ogImageAlt: "CanarexReal",
 
     jsonLd,
+    ...(["", "/listings", "/map", "/news"].includes(page.path)
+      ? { preconnectOrigins: [MEDIA_ORIGIN] }
+      : {}),
 
     ...(page.path === ""
       ? { preloadImages: HERO_IMAGE_PRELOADS }

@@ -39,6 +39,7 @@ export interface PageMetadata {
   preloadImage?: string;
   jsonLd?: JsonLdObject;
   preloadImages?: ResponsiveImagePreload[];
+  preconnectOrigins?: string[];
 }
 export interface ResolvedPageMetadata {
   status: 200 | 404;
