@@ -77,5 +77,9 @@ export const buildPublicListingsFilterFromQuery = (
   return where;
 };
 
-export const buildOrderBy = (sort?: string) =>
-  SORT_MAP[sort as keyof typeof SORT_MAP] ?? SORT_MAP.newest;
+export const buildOrderBy = (
+  sort?: string,
+): Prisma.inzeratyOrderByWithRelationInput[] => [
+  SORT_MAP[sort as keyof typeof SORT_MAP] ?? SORT_MAP.newest,
+  { id: "desc" },
+];

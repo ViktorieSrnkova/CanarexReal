@@ -64,6 +64,8 @@ const BREADCRUMB_TEXTS = {
   },
 } as const;
 const MEDIA_ORIGIN = "https://media.canarexreal.com";
+const API_ORIGIN = "https://api.canarexreal.com";
+
 function buildTitle(title: string): string {
   return `${title} | ${SEO_CONFIG.siteName}`;
 }
@@ -175,7 +177,7 @@ export async function getListingMetadata(
     ogType: "website",
 
     jsonLd,
-    preconnectOrigins: [MEDIA_ORIGIN],
+    preconnectOrigins: [MEDIA_ORIGIN, API_ORIGIN],
     ...(ogImage
       ? {
           ogImage,
@@ -254,7 +256,7 @@ export async function getNewsMetadata(
     ogType: "article",
 
     jsonLd,
-    preconnectOrigins: [MEDIA_ORIGIN],
+    preconnectOrigins: [MEDIA_ORIGIN, API_ORIGIN],
     ...(ogImage ? { ogImage, ogImageAlt: title } : {}),
   };
 }
@@ -315,7 +317,7 @@ export function getFixedPageMetadata(
 
     jsonLd,
     ...(["", "/listings", "/map", "/news"].includes(page.path)
-      ? { preconnectOrigins: [MEDIA_ORIGIN] }
+      ? { preconnectOrigins: [MEDIA_ORIGIN, API_ORIGIN] }
       : {}),
 
     ...(page.path === ""
