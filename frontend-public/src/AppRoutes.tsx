@@ -4,8 +4,8 @@ import PublicLayout from "./layouts/PublicLayout";
 import PageSEO from "./components/SEO/PageSEO";
 import HomePage from "./pages/HomePage";
 
-const Contact = lazy(() => import("./pages/Contact"));
-const Listings = lazy(() => import("./pages/Listings"));
+/* const Contact = lazy(() => import("./pages/Contact"));
+ */ const Listings = lazy(() => import("./pages/Listings"));
 const SingleListing = lazy(() => import("./pages/SingleListing"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const GDPR = lazy(() => import("./pages/GDPR"));
@@ -32,6 +32,7 @@ const LegacyListingNotFound = lazy(
 );
 import { useLocation } from "react-router-dom";
 import { getBrowserLanguage } from "./utils/browserLanguage";
+import Contact from "./pages/Contact";
 
 function ListingDetailRoute() {
   const { lang, index } = useParams();
