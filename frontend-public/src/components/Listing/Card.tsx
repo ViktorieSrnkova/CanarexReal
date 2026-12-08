@@ -6,6 +6,7 @@ import Favorite from "../General/Favorite";
 import { useState } from "react";
 import ShimmerLoader from "../General/ShimmerLoader";
 import { getMediaUrl } from "../../utils/mediaUrls";
+import { getCardImageProps } from "../../utils/optimizedImage";
 
 type Props = {
   index: number;
@@ -29,6 +30,7 @@ type Props = {
 function Card(props: Props) {
   const { lang } = useLang();
   const [loading, setLoading] = useState(false);
+  const [failedOptimizedUrl, setFailedOptimizedUrl] = useState<string>();
 
   if (!Number.isSafeInteger(props.index) || props.index <= 0) {
     console.warn("Invalid listing index:", props.index);
@@ -47,19 +49,31 @@ function Card(props: Props) {
           url: props.obrazekUrl,
         })
       : undefined;
+
+  const imageProps = imageUrl
+    ? failedOptimizedUrl === imageUrl
+      ? { src: imageUrl }
+      : getCardImageProps(imageUrl)
+    : undefined;
+
   return (
     <div className={`card ${props.status_id === 2 ? "status-2-active" : ""}`}>
       <Link to={listingPath} className="card-image" onClick={handleNavigate}>
-        {imageUrl && (
+        {imageUrl && imageProps && (
           <ShimmerLoader
-            key={imageUrl}
+            key={imageProps.src}
+            {...imageProps}
             loading={props.fetchpriority ? "eager" : "lazy"}
             fetchPriority={props.fetchpriority ? "high" : "auto"}
-            src={imageUrl}
             alt={props.alt}
             className="card-img"
             width={315}
-            height={218}
+            height={222}
+            onError={() => {
+              if (imageProps.src !== imageUrl) {
+                setFailedOptimizedUrl(imageUrl);
+              }
+            }}
           />
         )}
         {loading && (

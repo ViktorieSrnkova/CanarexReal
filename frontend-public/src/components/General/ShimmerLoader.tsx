@@ -60,7 +60,8 @@ function ShimmerLoader({
         }}
         style={{
           ...props.style,
-          opacity: loaded ? 1 : 0,
+          opacity: props.fetchPriority === "high" || loaded ? 1 : 0,
+          ...(props.fetchPriority === "high" ? { transition: "none" } : {}),
         }}
       />
     </div>

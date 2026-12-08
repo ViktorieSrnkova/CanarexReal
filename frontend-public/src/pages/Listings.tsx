@@ -5,10 +5,8 @@ import { useT } from "../i18n";
 import CardSkeleton from "../components/Listing/SkeletonCard";
 import { useListings } from "../hooks/useListings";
 import Filters from "../components/General/Filters";
-import { useMemo } from "react";
 import { useAuth } from "../Auth/authStore";
 import toast from "react-hot-toast";
-import useImagePreloader from "../hooks/useImagePreloader";
 import ToggleFilters from "../components/Listing/ToggleFilters";
 import NoFilters from "../components/Listing/NoFilters";
 import { getMediaUrl } from "../utils/mediaUrls";
@@ -46,19 +44,6 @@ function Listings() {
     setHideSold,
   } = useListings();
   const { user } = useAuth();
-  const imageUrls = useMemo(() => {
-    return listings.slice(0, 2).flatMap((listing) => {
-      const image = listing.obrazky?.[0];
-
-      if (!image || image.mime_typ?.startsWith("video/")) {
-        return [];
-      }
-
-      return [getMediaUrl(image)];
-    });
-  }, [listings]);
-
-  useImagePreloader(imageUrls);
 
   const handleToggleFavorite = async (id: number, isFavorite: boolean) => {
     if (!user) {
