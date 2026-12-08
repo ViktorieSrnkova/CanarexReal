@@ -30,6 +30,7 @@ import type { PageMetadata } from "../../types/seo.js";
 
 import { PAGE_METADATA } from "../../config/pageMetadata.js";
 import { PAGE_ROUTES } from "../../config/pageRoutes.js";
+import { HERO_IMAGE_PRELOADS } from "../../config/imagePreloads.js";
 
 const SEO_TEXTS = {
   cs: {
@@ -312,6 +313,10 @@ export function getFixedPageMetadata(
 
     jsonLd,
 
-    ...(page.preloadImage ? { preloadImage: page.preloadImage } : {}),
+    ...(page.path === ""
+      ? { preloadImages: HERO_IMAGE_PRELOADS }
+      : page.preloadImage
+        ? { preloadImage: page.preloadImage }
+        : {}),
   };
 }

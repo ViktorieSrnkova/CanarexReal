@@ -38,6 +38,7 @@ export interface PageMetadata {
   ogImageAlt?: string;
   preloadImage?: string;
   jsonLd?: JsonLdObject;
+  preloadImages?: ResponsiveImagePreload[];
 }
 export interface ResolvedPageMetadata {
   status: 200 | 404;
@@ -53,4 +54,10 @@ export type JsonLdValue =
 
 export type JsonLdObject = {
   [key: string]: JsonLdValue;
+};
+export type ResponsiveImagePreload = {
+  srcSet: string;
+  sizes: string;
+  media?: string;
+  type?: string;
 };
