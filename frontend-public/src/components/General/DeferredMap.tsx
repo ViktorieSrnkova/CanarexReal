@@ -7,6 +7,7 @@ type Props = {
   lng: number;
   zoom: number;
   height: string;
+  contact?: boolean;
 };
 
 export default function DeferredMap(props: Props) {

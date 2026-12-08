@@ -2,7 +2,6 @@ import Medalion from "./Medalion";
 import { formatPhoneNumber } from "../../utils/formatting";
 import { useT } from "../../i18n";
 import Stan from "/contact/stan.webp";
-import Assistant from "/contact/assistant.jpeg";
 import "../../styles/components/medalions.css";
 
 const Medalions = () => {
@@ -31,7 +30,15 @@ const Medalions = () => {
             phoneSecondary={formatPhoneNumber(t("contact.phoneCZ2"))}
             email="vladena@canarexreal.com"
             alt="Vladěna Dolejší"
-            image={Assistant}
+            image="/contact/assistant-portrait-400.webp"
+            imageSrcSet="
+  /contact/assistant-portrait-200.webp 200w,
+  /contact/assistant-portrait-400.webp 400w,
+  /contact/assistant-portrait-600.webp 600w
+"
+            imageSizes="12.5rem"
+            imageWidth={200}
+            imageHeight={240}
             flagPath={["/flags/cz.svg", "/flags/cz.svg"]}
             flagAlts={["cz flag", "cz flag"]}
           />

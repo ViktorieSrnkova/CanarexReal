@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useId } from "react";
+import React, { useEffect, useState, useId, useMemo, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -39,114 +39,118 @@ export default function ContactForm(props: Props): React.ReactElement {
   >("idle");
   const [submitMessage, setSubmitMessage] = useState("");
 
-  const schema = z
-    .object({
-      name: z
-        .string()
-        .trim()
-        .min(1, t("form.required"))
-        .max(100, t("form.max100")),
+  const schema = useMemo(
+    () =>
+      z
+        .object({
+          name: z
+            .string()
+            .trim()
+            .min(1, t("form.required"))
+            .max(100, t("form.max100")),
 
-      surname: z
-        .string()
-        .trim()
-        .min(1, t("form.required"))
-        .max(100, t("form.max100")),
+          surname: z
+            .string()
+            .trim()
+            .min(1, t("form.required"))
+            .max(100, t("form.max100")),
 
-      email: z.email(t("form.emailErr")).max(50, t("form.max50")),
+          email: z.email(t("form.emailErr")).max(50, t("form.max50")),
 
-      phonePrefix: z
-        .string()
-        .trim()
-        .min(1, t("form.required"))
-        .transform(normalizePhonePrefix)
-        .pipe(z.string().regex(/^\+[1-9]\d{0,2}$/, t("form.phoneErr"))),
-      phone: z.string().min(1, t("form.required")).max(20, t("form.max20")),
+          phonePrefix: z
+            .string()
+            .trim()
+            .min(1, t("form.required"))
+            .transform(normalizePhonePrefix)
+            .pipe(z.string().regex(/^\+[1-9]\d{0,2}$/, t("form.phoneErr"))),
+          phone: z.string().min(1, t("form.required")).max(20, t("form.max20")),
 
-      message: z.string().trim().min(1, t("form.required")).max(10000),
+          message: z.string().trim().min(1, t("form.required")).max(10000),
 
-      gdpr: z.boolean().refine((val) => val === true, {
-        message: t("form.required"),
-      }),
+          gdpr: z.boolean().refine((val) => val === true, {
+            message: t("form.required"),
+          }),
 
-      newsletter: z.boolean(),
-      website: z.string().optional(),
+          newsletter: z.boolean(),
+          website: z.string().optional(),
 
-      priceFrom: z.number().optional(),
-      priceTo: z.number().optional(),
-      sizeFrom: z.number().optional(),
-      sizeTo: z.number().optional(),
+          priceFrom: z.number().optional(),
+          priceTo: z.number().optional(),
+          sizeFrom: z.number().optional(),
+          sizeTo: z.number().optional(),
 
-      type: z.array(z.number()).optional(),
-      bathrooms: z.array(z.number()).optional(),
-      bedrooms: z.array(z.number()).optional(),
+          type: z.array(z.number()).optional(),
+          bathrooms: z.array(z.number()).optional(),
+          bedrooms: z.array(z.number()).optional(),
 
-      arrivalMode: z.enum(["date", "unknown"]).optional(),
-      arrival: z.date().nullish(),
-    })
-    .superRefine((data, ctx) => {
-      const fullPhone = buildFullPhone(data.phonePrefix, data.phone);
+          arrivalMode: z.enum(["date", "unknown"]).optional(),
+          arrival: z.date().nullish(),
+        })
+        .superRefine((data, ctx) => {
+          const fullPhone = buildFullPhone(data.phonePrefix, data.phone);
 
-      if (!isValidPhoneNumber(fullPhone)) {
-        ctx.addIssue({
-          path: ["phone"],
-          code: "custom",
-          message: t("form.phoneErr"),
-        });
-      }
+          if (!isValidPhoneNumber(fullPhone)) {
+            ctx.addIssue({
+              path: ["phone"],
+              code: "custom",
+              message: t("form.phoneErr"),
+            });
+          }
 
-      if (fullPhone.length > 20) {
-        ctx.addIssue({
-          path: ["phone"],
-          code: "custom",
-          message: t("form.phoneErr"),
-        });
-      }
+          if (fullPhone.length > 20) {
+            ctx.addIssue({
+              path: ["phone"],
+              code: "custom",
+              message: t("form.phoneErr"),
+            });
+          }
 
-      if (props.what !== 3) {
-        return;
-      }
+          if (props.what !== 3) {
+            return;
+          }
 
-      if (!data.arrivalMode) {
-        ctx.addIssue({
-          path: ["arrivalMode"],
-          code: "custom",
-          message: t("form.checkErr"),
-        });
-      }
+          if (!data.arrivalMode) {
+            ctx.addIssue({
+              path: ["arrivalMode"],
+              code: "custom",
+              message: t("form.checkErr"),
+            });
+          }
 
-      if (data.arrivalMode === "date" && !data.arrival) {
-        ctx.addIssue({
-          path: ["arrival"],
-          code: "custom",
-          message: t("form.dateErr"),
-        });
-      }
+          if (data.arrivalMode === "date" && !data.arrival) {
+            ctx.addIssue({
+              path: ["arrival"],
+              code: "custom",
+              message: t("form.dateErr"),
+            });
+          }
 
-      if (
-        data.priceFrom !== undefined &&
-        data.priceTo !== undefined &&
-        data.priceFrom > data.priceTo
-      ) {
-        ctx.addIssue({
-          path: ["priceTo"],
-          code: "custom",
-          message: "Invalid price range",
-        });
-      }
+          if (
+            data.priceFrom !== undefined &&
+            data.priceTo !== undefined &&
+            data.priceFrom > data.priceTo
+          ) {
+            ctx.addIssue({
+              path: ["priceTo"],
+              code: "custom",
+              message: "Invalid price range",
+            });
+          }
 
-      if (
-        data.sizeFrom !== undefined &&
-        data.sizeTo !== undefined &&
-        data.sizeFrom > data.sizeTo
-      ) {
-        ctx.addIssue({
-          path: ["sizeTo"],
-          code: "custom",
-          message: "Invalid size range",
-        });
-      }
-    });
+          if (
+            data.sizeFrom !== undefined &&
+            data.sizeTo !== undefined &&
+            data.sizeFrom > data.sizeTo
+          ) {
+            ctx.addIssue({
+              path: ["sizeTo"],
+              code: "custom",
+              message: "Invalid size range",
+            });
+          }
+        }),
+    [t, props.what],
+  );
 
   type FormValues = z.infer<typeof schema>;
 
@@ -233,22 +237,25 @@ export default function ContactForm(props: Props): React.ReactElement {
     register,
     handleSubmit,
     reset,
-    clearErrors,
     setValue,
     formState: { errors, isSubmitting },
   } = methods;
 
+  const previousLang = useRef(lang);
+  const { getValues } = methods;
+
   useEffect(() => {
-    reset(methods.getValues(), {
+    if (previousLang.current === lang) return;
+
+    previousLang.current = lang;
+
+    reset(getValues(), {
       keepValues: true,
       keepDirty: true,
       keepTouched: false,
       keepErrors: false,
     });
-
-    clearErrors();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, reset, getValues]);
   const onInvalid = () => {
     if (props.what !== 3 || window.innerWidth > 780) return;
 

@@ -323,7 +323,9 @@ export function getFixedPageMetadata(
     jsonLd,
     ...(["", "/listings", "/map", "/news"].includes(page.path)
       ? { preconnectOrigins: [MEDIA_ORIGIN, API_ORIGIN] }
-      : {}),
+      : page.path === "/contact"
+        ? { preconnectOrigins: [API_ORIGIN] }
+        : {}),
 
     ...(page.path === ""
       ? { preloadImages: HERO_IMAGE_PRELOADS }
