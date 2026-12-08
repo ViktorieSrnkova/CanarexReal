@@ -112,6 +112,10 @@ export const cs = {
     max50: "Povoleno maximálně 50 znaků",
     max20: "Povoleno maximálně 20 znaků",
     pwdLength: "Heslo musí mít alespoň 6 znaků",
+    minPrice: "Minimální cena",
+    maxPrice: "Maximální cena",
+    minSize: "Minimální velikost",
+    maxSize: "Maximální velikost",
   },
   property_type: {
     vila: "Vila",

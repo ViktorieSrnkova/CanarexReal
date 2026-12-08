@@ -12,6 +12,8 @@ type Props = {
   value: [number, number];
   onChange: (value: [number, number]) => void;
   showNumberInputs?: boolean;
+  minLabel: string;
+  maxLabel: string;
 };
 
 function RangeSlider({
@@ -23,6 +25,8 @@ function RangeSlider({
   value,
   onChange,
   showNumberInputs = false,
+  maxLabel,
+  minLabel,
 }: Props) {
   const [draft, setDraft] = useState<[string | null, string | null]>([
     null,
@@ -98,6 +102,7 @@ function RangeSlider({
               value={inputValues[0]}
               onChange={(e) => updateDraft(0, e.target.value)}
               onBlur={() => commitValue(0)}
+              aria-label={minLabel}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
               }}
@@ -116,6 +121,7 @@ function RangeSlider({
               value={inputValues[1]}
               onChange={(e) => updateDraft(1, e.target.value)}
               onBlur={() => commitValue(1)}
+              aria-label={maxLabel}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();

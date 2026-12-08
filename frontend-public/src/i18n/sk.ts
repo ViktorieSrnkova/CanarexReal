@@ -113,6 +113,10 @@ export const sk = {
     max50: "Povolených je maximálne 50 znakov",
     max20: "Povolených je maximálne 20 znakov",
     pwdLength: "Heslo musí mať aspoň 6 znakov",
+    minPrice: "Minimálna cena",
+    maxPrice: "Maximálna cena",
+    minSize: "Minimálna veľkosť",
+    maxSize: "Minimálna veľkosť",
   },
   property_type: {
     vila: "Vila",

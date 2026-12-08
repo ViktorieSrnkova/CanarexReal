@@ -76,6 +76,8 @@ export default function InqueryFormPart({
         value={[value.priceFrom ?? minPrice, value.priceTo ?? maxPrice]}
         onChange={([min, max]) => onChange({ priceFrom: min, priceTo: max })}
         showNumberInputs
+        minLabel={t("form.minPrice")}
+        maxLabel={t("form.maxPrice")}
       />
       <RangeSlider
         label={t("form.size")}
@@ -86,6 +88,8 @@ export default function InqueryFormPart({
         value={[value.sizeFrom ?? minSize, value.sizeTo ?? maxSize]}
         onChange={([min, max]) => onChange({ sizeFrom: min, sizeTo: max })}
         showNumberInputs
+        minLabel={t("form.minSize")}
+        maxLabel={t("form.maxSize")}
       />
       <CheckboxOptions
         label={t("form.bedrooms")}

@@ -115,7 +115,7 @@
   filter: brightness(0) saturate(100%) invert(24%) sepia(34%) saturate(1100%)
     hue-rotate(145deg) brightness(91%) contrast(95%);
 }
-.card-second-row h4 {
+.card-second-row .card-title {
   margin: 0;
   padding: 0;
   font-size: 1.2rem;
