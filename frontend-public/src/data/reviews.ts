@@ -161,4 +161,43 @@ export const reviews = [
       },
     },
   },
+  {
+    isOverflowing: false,
+    initials: "MM",
+    reviewLink:
+      "https://www.google.com/maps/contrib/116484167518010700675/place/ChIJmZTgEOTWTycReT9ro7xG1zU/@28.239432,-27.3874338,5z/data=!4m6!1m5!8m4!1e1!2s116484167518010700675!3m1!1e1?hl=cs-CZ&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
+    verified: false,
+    name: "Mirka „Mirka“",
+    when: new Date("2026-12-01"),
+    rating: 5,
+    text: {
+      OGLang: "en",
+      OG: `Perfect servis and Standa is very friendly. Ease of reaching staff
+Very easy`,
+      translations: {
+        cs: `Skvělý servis a Standa je velmi přátelský. Snadná dostupnost personálu
+Velmi snadné`,
+        sk: `Perfektná obsluha a Standa je veľmi priateľský. Ľahká dostupnosť personálu
+Veľmi ľahká`,
+      },
+    },
+  },
+  {
+    isOverflowing: false,
+    initials: "JZ",
+    reviewLink:
+      "https://www.google.com/maps/contrib/107520863070210461945/place/ChIJmZTgEOTWTycReT9ro7xG1zU/@28.239432,-27.3874338,5z/data=!4m6!1m5!8m4!1e1!2s107520863070210461945!3m1!1e1?hl=cs-CZ&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
+    verified: false,
+    name: "Jan Zapletal",
+    when: new Date("2026-12-9"),
+    rating: 5,
+    text: {
+      OGLang: "cs",
+      OG: `Skvělý servis od A do Z, můžeme vřele doporučit.`,
+      translations: {
+        en: `Great service from A to Z, we can highly recommend it.`,
+        sk: `Skvelý servis od A po Z, môžeme ho vrelo odporučiť.`,
+      },
+    },
+  },
 ];

@@ -13,10 +13,7 @@ type Props = {
   text: {
     OGLang: string;
     OG: string;
-    translations: {
-      en: string;
-      sk: string;
-    };
+    translations: Partial<Record<"cs" | "sk" | "en", string>>;
   };
 };
 
@@ -27,9 +24,10 @@ function SingleReview(props: Props) {
   const t = useT();
 
   const { lang } = useLang();
-  const translation = props.text.translations[lang as "en" | "sk"];
 
-  const hasTranslation = Boolean(translation);
+  const translation = props.text.translations[lang];
+
+  const hasTranslation = lang !== props.text.OGLang && Boolean(translation);
 
   const shownText =
     showOriginal || !hasTranslation ? props.text.OG : translation;
