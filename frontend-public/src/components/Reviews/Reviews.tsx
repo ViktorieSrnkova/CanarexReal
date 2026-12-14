@@ -56,7 +56,9 @@ function Reviews() {
   const hintPlayed = useRef(false);
   const userInteracted = useRef(false);
 
-  const reviewsArray = Object.values(reviews);
+  const reviewsArray = Object.values(reviews).sort(
+    (a, b) => b.when.getTime() - a.when.getTime(),
+  );
 
   const averageRating =
     reviewsArray.reduce((sum, review) => sum + review.rating, 0) /
