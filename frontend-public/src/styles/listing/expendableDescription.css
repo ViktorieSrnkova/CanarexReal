@@ -20,7 +20,7 @@
   background: linear-gradient(to bottom, transparent, var(--paper));
 }
 .det-content.expanded {
-  max-height: 62.5rem;
+  max-height: 200rem;
 }
 
 .det-content.expanded::after {
