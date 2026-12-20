@@ -18,6 +18,15 @@ type ContactEmailData = {
   vi_prilet?: boolean;
 };
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function typeIDsToNames(typeIds: number[] | undefined): string[] | undefined {
   if (!typeIds) return undefined;
 
@@ -69,9 +78,19 @@ export const sendContactEmail = async (
       <p>Shrnutí vašeho formuláře:</p>
 
       <ul>
-        <li><b>Jméno:</b> ${data.name} ${data.surname}</li>
-        <li><b>Email:</b> ${data.email}</li>
-        <li><b>Telefon:</b> ${data.fullPhone}</li>
+        <li><b>Jméno:</b> ${escapeHtml(data.name)} ${escapeHtml(data.surname)}</li>
+        <li>
+          <b>Email:</b>
+          <a href="mailto:${escapeHtml(encodeURIComponent(data.email).replace(/%40/g, "@"))}">
+            ${escapeHtml(data.email)}
+          </a>
+        </li>
+        <li>
+          <b>Telefon:</b>
+          <a href="tel:${escapeHtml(data.fullPhone.replace(/\s+/g, ""))}">
+            ${escapeHtml(data.fullPhone)}
+          </a>
+        </li>
         <br>
         ${data.type ? `<li><b>Typ:</b> ${typeIDsToNames(data.type)}</li>` : ""}
         ${data.priceFrom && data.priceTo ? `<li><b>Cenové rozpětí:</b> ${formatMoneyEUR(data.priceFrom)} - ${formatMoneyEUR(data.priceTo)} </li>` : ""}
@@ -82,7 +101,7 @@ export const sendContactEmail = async (
         
         ${data.listingId ? `<li><b>ID inzerce:</b> ${data.listingId}</li>` : ""}
       <br>
-        <li><b>Zpráva:</b> ${data.message}</li>
+        <li><b>Zpráva:</b> ${escapeHtml(data.message)}</li>
         </ul>
 
       <p>Budeme Vás obratem kontaktovat 👍</p>
@@ -109,9 +128,19 @@ export const sendAdminNotificationEmail = async (data: ContactEmailData) => {
       <h2>Nový kontaktní formulář</h2>
 
       <ul>
-        <li><b>Jméno:</b> ${data.name} ${data.surname}</li>
-        <li><b>Email:</b> ${data.email}</li>
-        <li><b>Telefon:</b> ${data.fullPhone}</li>
+        <li><b>Jméno:</b> ${escapeHtml(data.name)} ${escapeHtml(data.surname)}</li>
+        <li>
+          <b>Email:</b>
+          <a href="mailto:${escapeHtml(encodeURIComponent(data.email).replace(/%40/g, "@"))}">
+            ${escapeHtml(data.email)}
+          </a>
+        </li>
+        <li>
+          <b>Telefon:</b>
+          <a href="tel:${escapeHtml(data.fullPhone.replace(/\s+/g, ""))}">
+            ${escapeHtml(data.fullPhone)}
+          </a>
+        </li>
        <br>
          ${data.type ? `<li><b>Typ:</b> ${typeIDsToNames(data.type)}</li>` : ""}
          ${data.priceFrom && data.priceTo ? `<li><b>Cenové rozpětí:</b> ${formatMoneyEUR(data.priceFrom)} - ${formatMoneyEUR(data.priceTo)} </li>` : ""}
@@ -121,7 +150,7 @@ export const sendAdminNotificationEmail = async (data: ContactEmailData) => {
         ${data.vi_prilet ? `${data.date ? `<li><b>Datum:</b> ${formatDate(data.date)}</li>` : `<li><b>Datum:</b> Nevím</li>`}` : ""}
         ${data.listingId ? `<li><b>ID inzerce:</b> ${data.listingId}</li>` : ""}
       <br>
-         <li><b>Zpráva:</b> ${data.message}</li>
+         <li><b>Zpráva:</b> ${escapeHtml(data.message)}</li>
         </ul>
 
       <hr />
