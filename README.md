@@ -1,4 +1,5 @@
-# CanarexReal v1.0.1
+# CanarexReal v1.0.2
+
 
 CanarexReal je vícejazyčný web pro realitní kancelář, která zprostředkovává
 prodej nemovitostí ve Španělsku. Nahrazuje původní web na platformě Wix.
@@ -6,7 +7,11 @@ Veřejná aplikace a administrace využívají společné REST API.
 
 [Veřejný web](https://canarexreal.com) · [Referenční verze pro funkční testování](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0)
 
-## Změny oproti verzi v1.0.0
+## Změny v1.0.2 oproti verzi v1.0.1
+
+- Oprava zapomenuté hodnoty `poradi` na místě, kde mělo být `datum_vytvoreni` v kontextu řazení inzerátů ve veřejné aplikaci.
+
+## Změny v1.0.1 oproti verzi v1.0.0
 
 - Po rozbalení popisu nemovitosti se zobrazí celý text i u mimořádně dlouhých inzerátů.
 - Potvrzení pro odesílatele i upozornění pro administrátory obsahují odkazy na e-mailovou adresu (`mailto:`) a telefonní číslo (`tel:`).
