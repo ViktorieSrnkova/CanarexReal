@@ -10,7 +10,7 @@ import { SOLD_STATUS_ID } from "../../constants.js";
 export const SORT_MAP = {
   price_asc: { cena_v_eur: "asc" },
   price_desc: { cena_v_eur: "desc" },
-  newest: { poradi: "desc" },
+  newest: { datum_vytvoreni: "desc" },
   default: { poradi: "desc" },
 } satisfies Record<string, Prisma.inzeratyOrderByWithRelationInput>;
 
