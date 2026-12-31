@@ -183,6 +183,7 @@ Soubor `backend/.env` obsahuje konfiguraci serverové části.
 | `R2_PUBLIC_URL`        | Veřejná URL adresa mediálních souborů                                                                     |
 | `S3_API_ENDPOINT`      | Adresa rozhraní objektového úložiště kompatibilního s Amazon S3                                           |
 | `ADMIN_EMAILS=`        | Seznam emailových adres administrátorů, kam mají přicházet upozornění na zprávy z veřejného webu          |
+| `NOMINATIM_EMAIL`      | Kontaktní e-mailová adresa používaná při identifikaci aplikace vůči službě Nominatim                      |
 
 Pro vlastní instanci nastavte `PUBLIC_API_URL` na adresu vlastního API.
 Pokud hodnota chybí nebo je prázdná, používá se pro média bez klíče
@@ -224,6 +225,7 @@ R2_BUCKET_NAME=
 R2_PUBLIC_URL=
 S3_API_ENDPOINT=
 ADMIN_EMAILS=
+NOMINATIM_EMAIL=
 ```
 
 ### Administrační aplikace
