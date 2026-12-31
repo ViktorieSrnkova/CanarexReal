@@ -49,11 +49,10 @@ const formatMoneyEUR = (amount: number) =>
     currency: "EUR",
     maximumFractionDigits: 0,
   }).format(amount);
-const ADMIN_EMAILS = [
-  "admin1@example.invalid",
-  "vladena@canarexreal.com",
-  "stan@canarexreal.com",
-];
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
 
 const transporter = nodemailer.createTransport({
   host: "smtp.zoner.com",
