@@ -29,11 +29,12 @@ export async function reverseGeocode(lat: number, lon: number) {
   }
 
   const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`;
-
+  const contactEmail = process.env.NOMINATIM_EMAIL?.trim();
   const res = await fetch(url, {
     headers: {
-      "User-Agent":
-        "canarex-real-estate-app/1.0 (contact: admin1@example.invalid)",
+      "User-Agent": contactEmail
+        ? `canarex-real-estate-app/1.0 (contact: ${contactEmail})`
+        : "canarex-real-estate-app/1.0",
       "Accept-Language": "en",
     },
     signal: AbortSignal.timeout(10000),
