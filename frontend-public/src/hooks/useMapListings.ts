@@ -14,7 +14,7 @@ import type { SetStateAction } from "react";
 export function useMapListings() {
   const filterState = useListingFilters();
 
-  const { filters, searchParams, setURL } = filterState;
+  const { filters, searchParams, setURL, hasUnappliedChanges } = filterState;
 
   const { lang } = useLang();
   const { user } = useAuth();
@@ -174,5 +174,6 @@ export function useMapListings() {
     clearSelected,
     toggleFavoriteApi,
     lang,
+    hasUnappliedChanges,
   };
 }

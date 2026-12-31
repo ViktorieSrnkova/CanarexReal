@@ -45,6 +45,7 @@ function Map() {
     hasAppliedFilters,
     total,
     rangesReady,
+    hasUnappliedChanges,
   } = useMapListings();
 
   const hasAutoScrolled = useRef(false);
@@ -161,6 +162,7 @@ function Map() {
                 hasAppliedFilters={hasAppliedFilters}
                 totalResults={total}
                 rangesReady={rangesReady}
+                hasUnappliedChanges={hasUnappliedChanges}
               />
             </div>
 
@@ -193,6 +195,7 @@ function Map() {
                     hasAppliedFilters={hasAppliedFilters}
                     totalResults={total}
                     rangesReady={rangesReady}
+                    hasUnappliedChanges={hasUnappliedChanges}
                   />
                 </div>
               </div>
