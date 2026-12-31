@@ -1,1 +1,8 @@
 rebuild.txt
+.env
+.env.*
+!.env.example
+
+dump.sql
+*.dump
+*.backup

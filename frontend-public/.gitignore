@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env
+notes.txt
+future.txt
+.env.production

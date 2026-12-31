@@ -192,10 +192,11 @@ Adresy `FRONTEND_URL` a `VITE_ADMIN_URL` zadejte bez koncového lomítka.
 Přes předponu `VITE_` čte hodnotu `VITE_ADMIN_URL` přímo backend při
 sestavování e-mailových zpráv.
 
-> **Před prvním odesláním e-mailu z vlastní instance** zkontrolujte
-> v souboru `backend/src/services/email.ts` seznam příjemců `ADMIN_EMAILS`,
-> adresu odesílatele a nastavení SMTP serveru. Tyto hodnoty jsou zadány
-> přímo v kódu. Pro vývoj použijte vlastní testovací schránky.
+> **Před prvním odesláním e-mailu z vlastní instance** nastavte
+> v souboru `backend/.env` proměnnou `ADMIN_EMAILS` a zkontrolujte
+> adresu odesílatele a nastavení SMTP serveru v souboru
+> `backend/src/services/email.ts`. Pro vývoj použijte vlastní
+> testovací schránky.
 
 #### Vzor konfigurace
 
@@ -376,7 +377,7 @@ učení technického v Praze.
 | Specializace                           | Webové inženýrství                                                                                          |
 | Verze popsaná v tomto README           | `v1.0.3`                                                                                                    |
 | Referenční verze pro funkční testování | [`v1.0.0`](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0)                                      |
-| Poslední commit referenční verze                | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
+| Poslední commit referenční verze       | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
 
 Výsledky funkčního testování uvedené v diplomové práci se vztahují
 k verzi `v1.0.0`. Změny uvedené v úvodu tohoto souboru vznikly až po
