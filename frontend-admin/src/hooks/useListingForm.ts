@@ -5,27 +5,13 @@ import type {
   EditorContentState,
 } from "../types/listing_form";
 
-import type { JSONContent } from "@tiptap/react";
 import type { MediaUploadResult } from "../types/media";
+import { hasEditorContent } from "../utils/hasEditorContent";
 
 export const useListingSubmit = (
   selectedAddress: AddressOption | null,
   editorContent: EditorContentState,
 ) => {
-  const hasContent = (data?: JSONContent) => {
-    if (!data?.content?.length) {
-      return false;
-    }
-
-    return data.content.some((node) => {
-      if (node.type === "paragraph" && !node.content?.length) {
-        return false;
-      }
-
-      return true;
-    });
-  };
-
   const buildPayload = async (
     values: CreateAdFormValues,
     uploadedMedia: MediaUploadResult[],
@@ -38,14 +24,19 @@ export const useListingSubmit = (
       const descEditor = editorContent[lang]?.description;
       const detailsEditor = editorContent[lang]?.details;
 
+      const title = base?.title?.trim() ?? "";
+      const description = hasEditorContent(descEditor) ? descEditor : undefined;
+      const details = hasEditorContent(detailsEditor)
+        ? detailsEditor
+        : undefined;
+
       const cleaned = {
-        title: base?.title,
-        description: hasContent(descEditor) ? descEditor : undefined,
-        details: hasContent(detailsEditor) ? detailsEditor : undefined,
+        title,
+        description,
+        details,
       };
 
-      const hasAnyValue =
-        cleaned.title || cleaned.description || cleaned.details;
+      const hasAnyValue = title || description || details;
 
       if (hasAnyValue) {
         cleanedTranslations[lang] = cleaned;

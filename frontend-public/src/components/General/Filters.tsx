@@ -33,6 +33,7 @@ type Props = {
   setHideSold?: (value: boolean) => void;
   rangesReady: boolean;
   showIndexSearch?: boolean;
+  hasUnappliedChanges: boolean;
 };
 
 function Filters({
@@ -59,6 +60,7 @@ function Filters({
   hideSold = false,
   showIndexSearch = true,
   setHideSold,
+  hasUnappliedChanges = false,
 }: Props) {
   const t = useT();
   const { lang } = useLang();
@@ -251,10 +253,14 @@ function Filters({
             </div>
           )}
         </fieldset>
+        {hasUnappliedChanges && (
+          <p className="filter-warning">{t("listings.unconfirmed")}</p>
+        )}
         <div className="button-wrapper">
           <Button onClick={handleSubmit} disabled={disabled}>
             {t("listings.submit")}
           </Button>
+
           {(!isDefault || hasAppliedFilters) && (
             <Button
               onClick={handleClear}

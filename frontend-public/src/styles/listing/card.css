@@ -74,7 +74,7 @@
   height: 0.875rem;
 }
 .card-second-row {
-  min-height: 3rem;
+  min-height: 4.413rem;
   line-height: 140%;
   margin-bottom: 0.55rem;
 }
@@ -216,7 +216,26 @@
   background-color: var(--dark-shadow);
   color: var(--highlight);
 }
+.card {
+  position: relative;
+}
 
+.card-full-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.card-location {
+  position: relative;
+  z-index: 2;
+}
+
+.card-favorite {
+  position: absolute;
+  z-index: 3;
+}
 @media screen and (max-width: 500px) {
   .card {
     width: 100%;

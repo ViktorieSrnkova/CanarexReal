@@ -1,0 +1,36 @@
+#cc-main {
+  --cc-font-family: Arial, Helvetica, sans-serif;
+
+  --cc-bg: var(--highlight);
+  --cc-primary-color: var(--ink);
+  --cc-secondary-color: var(--muted);
+  --cc-link-color: var(--primary);
+
+  --cc-btn-primary-bg: var(--primary);
+  --cc-btn-primary-hover-bg: var(--primary-hover);
+
+  --cc-btn-secondary-bg: var(--accent);
+  --cc-btn-secondary-hover-bg: var(--line);
+
+  --cc-separator-border-color: var(--line);
+  --cc-toggle-on-bg: var(--primary);
+
+  --cc-cookie-category-block-bg: var(--paper);
+  --cc-cookie-category-block-border: var(--line);
+  --cc-cookie-category-block-hover-bg: var(--accent);
+
+  --cc-modal-border-radius: 0.5rem;
+  --cc-btn-border-radius: 0.313rem;
+}
+
+#cc-main .cm__title,
+#cc-main .pm__title {
+  font:
+    400 1.5rem/1.2 Georgia,
+    serif;
+}
+
+#cc-main .cm__btn,
+#cc-main .pm__btn {
+  min-height: 44px;
+}

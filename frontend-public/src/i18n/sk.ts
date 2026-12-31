@@ -71,6 +71,7 @@ export const sk = {
     privacy: "Spracovaním osobných údajov",
     copyright: "2026 ©CanarexReal",
     faq: "Často kladené otázky",
+    cookieSettings: "Nastavenie cookies",
   },
   form: {
     name: "Meno",
@@ -166,6 +167,7 @@ export const sk = {
       "Pre zadané filtre alebo vyhľadávanie momentálne nie sú k dispozícii žiadne nehnuteľnosti aktívne ponúkané na predaj. V zozname nehnuteľností však môžete stále zobraziť aj predané a rezervované ponuky.",
     hideSold: "Skryť predané nehnuteľnosti",
     default: " Odporúčané",
+    unconfirmed: "Zmeny filtrov sa zatiaľ neuplatnili.",
   },
   homepage: {
     hero: {

@@ -1,4 +1,4 @@
-# CanarexReal v1.0.1
+# CanarexReal v1.0.3
 
 CanarexReal je vícejazyčný web pro realitní kancelář, která zprostředkovává
 prodej nemovitostí ve Španělsku. Nahrazuje původní web na platformě Wix.
@@ -6,7 +6,33 @@ Veřejná aplikace a administrace využívají společné REST API.
 
 [Veřejný web](https://canarexreal.com) · [Referenční verze pro funkční testování](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0)
 
-## Změny oproti verzi v1.0.0
+## Změny ve verzi v1.0.3 oproti verzi v1.0.2
+
+### Veřejná aplikace
+
+- Nová cookie lišta umožňuje v češtině, slovenštině a angličtině samostatně povolit analytické a marketingové cookies. Nastavení lze kdykoli změnit v zápatí. Volby se předávají do Google Consent Mode v2.
+- U autentizační cookie veřejné aplikace se změnil atribut `SameSite` z `None` na `Strict`.
+- Pokud se upravené filtry liší od použitých, nad tlačítky se zobrazí výzva k potvrzení změn. Kliknutím na tlačítko Filtry se stránka posune nahoru.
+- Detail inzerátu lze otevřít kliknutím na celou kartu. Odkaz na lokalitu a tlačítko pro správu oblíbených inzerátů si zachovaly vlastní funkce.
+- Textová část karet má větší minimální výšku, aby karty s krátkými nadpisy nebyly nižší než ostatní.
+- Pozadí ikony srdce je méně průhledné, kvůli přehlédnutelnosti.
+- Interaktivní mapa má viditelné ohraničení, aby bylo jasné, kde začíná pozadí a končí mapa.
+- Tlačítko pro doplnění údajů z účtu se přesunulo nad pole Jméno. Zůstává dostupné i po vyplnění jména, příjmení nebo e-mailové adresy.
+
+### Administrační aplikace
+
+- Po odmítnutí nepodporovaného typu souboru nebo překročení limitu 50 souborů lze v galerii zopakovat výběr bez ztráty rozpracovaného inzerátu.
+- Při chybně zadaném překladu inzerátu se otevře příslušná jazyková záložka. Chybová hlášení nyní neukazují pro tvorbu i editaci stejnou hlášku o tvorbě.
+- Indikátory jazykových verzí článků nyní správně zobrazují dostupnost překladů.
+- U jazykových záložek článku byla odstraněna hvězdička povinného pole. Při vytváření článku se zobrazí upozornění, pokud chybí titulek ve všech jazycích.
+- Potvrzovací okno při mazání inzerátu správně označuje odstraňovanou položku jako inzerát.
+- Tlačítka v okně pro úpravu galerie mají české popisky „Zrušit“ a „Uložit“.
+
+## Změny ve verzi v1.0.2 oproti verzi v1.0.1
+
+- Při řazení od nejnovějších inzerátů používá veřejná aplikace datum vytvoření (`datum_vytvoreni`) místo pořadí v nabídce (`poradi`).
+
+## Změny ve verzi v1.0.1 oproti verzi v1.0.0
 
 - Po rozbalení popisu nemovitosti se zobrazí celý text i u mimořádně dlouhých inzerátů.
 - Potvrzení pro odesílatele i upozornění pro administrátory obsahují odkazy na e-mailovou adresu (`mailto:`) a telefonní číslo (`tel:`).
@@ -25,6 +51,7 @@ Veřejná aplikace a administrace využívají společné REST API.
 - Kontaktní formuláře s validací na straně klienta i serveru
 - Zobrazení článků a dalšího informačního obsahu
 - Recenze v jazyce webu s možností zobrazit původní znění
+- Správa souhlasu s analytickými a marketingovými cookies
 - Responzivní uživatelské rozhraní
 
 ### Administrační aplikace
@@ -68,12 +95,12 @@ CanarexReal/
 Backend, obě klientské aplikace a databáze jsou provozovány na jednom
 virtuálním privátním serveru společnosti Hetzner.
 
-| Technologie | Použitá verze |
-| --- | --- |
+| Technologie     | Použitá verze      |
+| --------------- | ------------------ |
 | Operační systém | Ubuntu 26.04.1 LTS |
-| Node.js | 24.22.1 |
-| npm | 11.19.1 |
-| PostgreSQL | 18.7 (Docker) |
+| Node.js         | 24.22.1            |
+| npm             | 11.19.1            |
+| PostgreSQL      | 18.7 (Docker)      |
 
 Uvedené verze odpovídají konfiguraci produkčního prostředí
 v době zpracování diplomové práce. Minimální podporované
@@ -81,20 +108,21 @@ verze jednotlivých technologií nebyly samostatně ověřovány.
 
 ### Hlavní použité technologie
 
-| Technologie | Verze | Využití |
-| --- | --- | --- |
-| React | 19 | Uživatelské rozhraní |
-| TypeScript | 5.9 / 6.0 | Implementace klientské a serverové části |
-| Vite | 8 | Vývoj a sestavení klientských aplikací |
-| Express | 5 | Serverové API |
-| Prisma ORM | 7 | Přístup k databázi |
-| PostgreSQL | 18 | Relační databáze |
-| Ant Design | 6 | Komponenty administračního rozhraní |
-| Leaflet | 1.9 | Interaktivní mapy |
-| Tiptap | 3 | Editace formátovaného obsahu |
-| Zod | 4 | Validace vstupních údajů |
-| Nodemailer | 10 | Odesílání e-mailových zpráv |
-| React Router | 7 | Směrování klientských aplikací |
+| Technologie                             | Verze     | Využití                                  |
+| --------------------------------------- | --------- | ---------------------------------------- |
+| React                                   | 19        | Uživatelské rozhraní                     |
+| TypeScript                              | 5.9 / 6.0 | Implementace klientské a serverové části |
+| Vite                                    | 8         | Vývoj a sestavení klientských aplikací   |
+| Express                                 | 5         | Serverové API                            |
+| Prisma ORM                              | 7         | Přístup k databázi                       |
+| PostgreSQL                              | 18        | Relační databáze                         |
+| Ant Design                              | 6         | Komponenty administračního rozhraní      |
+| CookieConsent (`vanilla-cookieconsent`) | 3         | Správa souhlasů ve veřejné aplikaci      |
+| Leaflet                                 | 1.9       | Interaktivní mapy                        |
+| Tiptap                                  | 3         | Editace formátovaného obsahu             |
+| Zod                                     | 4         | Validace vstupních údajů                 |
+| Nodemailer                              | 10        | Odesílání e-mailových zpráv              |
+| React Router                            | 7         | Směrování klientských aplikací           |
 
 Úplný seznam závislostí jednotlivých částí systému je uveden
 v příslušných souborech `package.json`. Konkrétní verze
@@ -105,6 +133,7 @@ závislostí jsou zaznamenány v souborech `package-lock.json`.
 - Cloudflare R2 pro média a samostatný bucket pro zálohy databáze
 - SMTP server pro odesílání e-mailů
 - Mapové služby využívající data OpenStreetMap a služba Nominatim pro práci s adresami
+- Google Tag Manager pro správu měřicích značek veřejného webu
 
 ## Konfigurace prostředí
 
@@ -133,26 +162,26 @@ klíče ani další citlivé konfigurační hodnoty.
 
 Soubor `backend/.env` obsahuje konfiguraci serverové části.
 
-| Proměnná | Význam |
-| --- | --- |
-| `NODE_ENV` | Provozní režim aplikace |
-| `PORT` | Port serverové aplikace |
-| `ALLOWED_ORIGINS` | Seznam povolených zdrojů pro požadavky CORS |
-| `PUBLIC_API_URL` | Veřejná URL adresa API využívaná při generování odkazů na mediální soubory bez klíče objektového úložiště |
-| `FRONTEND_URL` | Základní adresa veřejné aplikace pro odkazy v registračním e-mailu a při obnově hesla |
-| `VITE_ADMIN_URL` | Základní adresa administrace pro odkaz na přijaté formuláře v e-mailu |
-| `FRONTEND_INDEX_PATH` | Cesta k souboru `index.html` sestavené veřejné aplikace |
-| `DATABASE_URL` | Připojovací řetězec databáze PostgreSQL |
-| `JWT_SECRET` | Tajný klíč pro podepisování přístupových tokenů |
-| `JWT_REFRESH_SECRET` | Tajný klíč pro podepisování obnovovacích tokenů |
-| `EMAIL_USER` | Uživatelské jméno e-mailového účtu |
-| `EMAIL_PASS` | Přístupové heslo e-mailového účtu |
-| `R2_ACCOUNT_ID` | Identifikátor účtu Cloudflare |
-| `R2_ACCESS_KEY_ID` | Identifikátor přístupového klíče Cloudflare R2 |
-| `R2_SECRET_ACCESS_KEY` | Tajný přístupový klíč Cloudflare R2 |
-| `R2_BUCKET_NAME` | Název úložiště mediálních souborů |
-| `R2_PUBLIC_URL` | Veřejná URL adresa mediálních souborů |
-| `S3_API_ENDPOINT` | Adresa rozhraní objektového úložiště kompatibilního s Amazon S3 |
+| Proměnná               | Význam                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`             | Provozní režim aplikace                                                                                   |
+| `PORT`                 | Port serverové aplikace                                                                                   |
+| `ALLOWED_ORIGINS`      | Seznam povolených zdrojů pro požadavky CORS                                                               |
+| `PUBLIC_API_URL`       | Veřejná URL adresa API využívaná při generování odkazů na mediální soubory bez klíče objektového úložiště |
+| `FRONTEND_URL`         | Základní adresa veřejné aplikace pro odkazy v registračním e-mailu a při obnově hesla                     |
+| `VITE_ADMIN_URL`       | Základní adresa administrace pro odkaz na přijaté formuláře v e-mailu                                     |
+| `FRONTEND_INDEX_PATH`  | Cesta k souboru `index.html` sestavené veřejné aplikace                                                   |
+| `DATABASE_URL`         | Připojovací řetězec databáze PostgreSQL                                                                   |
+| `JWT_SECRET`           | Tajný klíč pro podepisování přístupových tokenů                                                           |
+| `JWT_REFRESH_SECRET`   | Tajný klíč pro podepisování obnovovacích tokenů                                                           |
+| `EMAIL_USER`           | Uživatelské jméno e-mailového účtu                                                                        |
+| `EMAIL_PASS`           | Přístupové heslo e-mailového účtu                                                                         |
+| `R2_ACCOUNT_ID`        | Identifikátor účtu Cloudflare                                                                             |
+| `R2_ACCESS_KEY_ID`     | Identifikátor přístupového klíče Cloudflare R2                                                            |
+| `R2_SECRET_ACCESS_KEY` | Tajný přístupový klíč Cloudflare R2                                                                       |
+| `R2_BUCKET_NAME`       | Název úložiště mediálních souborů                                                                         |
+| `R2_PUBLIC_URL`        | Veřejná URL adresa mediálních souborů                                                                     |
+| `S3_API_ENDPOINT`      | Adresa rozhraní objektového úložiště kompatibilního s Amazon S3                                           |
 
 Pro vlastní instanci nastavte `PUBLIC_API_URL` na adresu vlastního API.
 Pokud hodnota chybí nebo je prázdná, používá se pro média bez klíče
@@ -199,8 +228,8 @@ S3_API_ENDPOINT=
 Soubor `frontend-admin/.env` obsahuje konfiguraci
 administrační aplikace.
 
-| Proměnná | Význam |
-| --- | --- |
+| Proměnná       | Význam                     |
+| -------------- | -------------------------- |
 | `VITE_API_URL` | URL adresa serverového API |
 
 #### Vzor konfigurace
@@ -214,9 +243,9 @@ VITE_API_URL=
 Soubor `frontend-public/.env` obsahuje konfiguraci
 veřejné aplikace.
 
-| Proměnná | Význam |
-| --- | --- |
-| `VITE_API_URL` | URL adresa serverového API |
+| Proměnná            | Význam                      |
+| ------------------- | --------------------------- |
+| `VITE_API_URL`      | URL adresa serverového API  |
 | `VITE_FRONTEND_URL` | URL adresa veřejné aplikace |
 
 #### Vzor konfigurace
@@ -230,6 +259,15 @@ Proměnné prostředí klientských aplikací s předponou `VITE_`
 jsou zpracovány při sestavení aplikace a jejich hodnoty
 jsou dostupné v klientském kódu. Z tohoto důvodu nesmějí
 obsahovat citlivé informace.
+
+#### Nastavení cookies a měření návštěvnosti
+
+Výchozí stav souhlasů se nastavuje v souboru `frontend-public/index.html`
+před načtením Google Tag Manageru. Před spuštěním vlastní instance
+nahraďte identifikátor kontejneru GTM vlastním nebo načítání kontejneru
+vypněte, aby se testovací návštěvy nezapočítávaly do měření kanceláře.
+Při změně používaných služeb zkontrolujte také kategorie, překlady
+a pravidla pro odstranění cookies v konfiguraci CookieConsent.
 
 ## Instalace a sestavení
 
@@ -283,11 +321,11 @@ npm run build
 Příkazy spouštějte z adresářů uvedených v tabulce. Pro souběžné
 spuštění všech tří částí ve vývojovém režimu použijte samostatné terminály.
 
-| Část projektu | Vývojový režim | Po sestavení |
-| --- | --- | --- |
-| `backend` | `npm run dev` | `npm start` |
-| `frontend-public` | `npm run dev` | `npm run preview` |
-| `frontend-admin` | `npm run dev` | `npm run preview` |
+| Část projektu     | Vývojový režim | Po sestavení      |
+| ----------------- | -------------- | ----------------- |
+| `backend`         | `npm run dev`  | `npm start`       |
+| `frontend-public` | `npm run dev`  | `npm run preview` |
+| `frontend-admin`  | `npm run dev`  | `npm run preview` |
 
 Příkaz `npm start` spouští soubor `backend/dist/src/server.js`.
 Příkaz `npm run preview` slouží k místnímu náhledu sestavených
@@ -297,7 +335,7 @@ a porty obou aplikací vypsané v terminálech a zahrňte je do
 
 Uvedené příkazy vycházejí ze skriptů projektu. Úplné spuštění
 v čistém lokálním prostředí s novou databází nebylo pro verzi
-`v1.0.1` ověřeno.
+`v1.0.3` ověřeno.
 
 ## Produkční nasazení
 
@@ -328,18 +366,17 @@ Projekt byl vytvořen v rámci diplomové práce
 na Fakultě informačních technologií Českého vysokého
 učení technického v Praze.
 
-| Údaj | Hodnota |
-| --- | --- |
-| Autorka | Bc. Viktorie Srnková |
-| Fakulta | Fakulta informačních technologií ČVUT v Praze |
-| Studijní program | Informatika |
-| Specializace | Webové inženýrství |
-| Verze popsaná v tomto README | `v1.0.1` |
-| Referenční verze pro funkční testování | [`v1.0.0`](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0) |
-| Commit referenční verze | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
+| Údaj                                   | Hodnota                                                                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Autorka                                | Bc. Viktorie Srnková                                                                                        |
+| Fakulta                                | Fakulta informačních technologií ČVUT v Praze                                                               |
+| Studijní program                       | Informatika                                                                                                 |
+| Specializace                           | Webové inženýrství                                                                                          |
+| Verze popsaná v tomto README           | `v1.0.3`                                                                                                    |
+| Referenční verze pro funkční testování | [`v1.0.0`](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0)                                      |
+| Commit referenční verze                | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
 
 Výsledky funkčního testování uvedené v diplomové práci se vztahují
 k verzi `v1.0.0`. Změny uvedené v úvodu tohoto souboru vznikly až po
 dokončení těchto testů. Veřejný web se průběžně aktualizuje a může
 se od obou verzí lišit.
-Uploading README.md…]()

@@ -14,7 +14,8 @@ import { addFavorite, removeFavorite } from "../api/favorites";
 export function useListings() {
   const filterState = useListingFilters();
 
-  const { filters, searchParams, setURL, setFiltersOpen } = filterState;
+  const { filters, searchParams, setURL, setFiltersOpen, hasUnappliedChanges } =
+    filterState;
 
   const { lang } = useLang();
   const { user } = useAuth();
@@ -174,5 +175,6 @@ export function useListings() {
     toggleFavoriteApi,
     lang,
     isLoading,
+    hasUnappliedChanges,
   };
 }

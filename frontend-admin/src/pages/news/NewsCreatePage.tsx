@@ -189,15 +189,26 @@ const NewsCreatePage: React.FC<Props> = ({ initialData, onSuccess }) => {
                   }
                 }}
               >
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  JPG, PNG, WebP, GIF – max. 50 MB
-                </Typography.Text>
-                <Button
-                  onClick={formHook.handleImageClick}
-                  loading={formHook.data.uploading}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: 6,
+                  }}
                 >
-                  {formHook.data.uploading ? "Nahrávání..." : "Nahrát obrázek"}
-                </Button>
+                  <Button
+                    onClick={formHook.handleImageClick}
+                    loading={formHook.data.uploading}
+                  >
+                    {formHook.data.uploading
+                      ? "Nahrávání..."
+                      : "Nahrát obrázek"}
+                  </Button>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    JPG, PNG, WebP, GIF – max. 50 MB
+                  </Typography.Text>
+                </div>
               </Upload>
             </Form.Item>
 
@@ -224,7 +235,7 @@ const NewsCreatePage: React.FC<Props> = ({ initialData, onSuccess }) => {
             )}
           </div>
         </div>
-        <Form.Item label="Texty zajímavosti" required>
+        <Form.Item label="Texty zajímavosti">
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             <Tabs
               activeKey={activeTab}

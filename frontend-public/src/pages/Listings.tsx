@@ -41,6 +41,7 @@ function Listings() {
     searchedIndex,
     total,
     hideSold,
+    hasUnappliedChanges,
     setHideSold,
   } = useListings();
   const { user } = useAuth();
@@ -74,7 +75,7 @@ function Listings() {
     <>
       <section>
         <div className="wrap">
-          <div className="listings-wrapper">
+          <div className="listings-wrapper" id="listing-results">
             <div className="buttons-pc">
               <ToggleFilters
                 hasAppliedFilters={hasAppliedFilters}
@@ -103,6 +104,7 @@ function Listings() {
                 rangesReady={rangesReady}
                 hideSold={hideSold}
                 setHideSold={setHideSold}
+                hasUnappliedChanges={hasUnappliedChanges}
               />
             </div>
             <div className="listings">
@@ -138,6 +140,7 @@ function Listings() {
                   rangesReady={rangesReady}
                   hideSold={hideSold}
                   setHideSold={setHideSold}
+                  hasUnappliedChanges={hasUnappliedChanges}
                 />
               </div>
 

@@ -5,7 +5,7 @@ import type {
   CreateAdPayload,
   EditorContentState,
 } from "../types/listing_form";
-import type { JSONContent } from "@tiptap/react";
+import { hasEditorContent } from "../utils/hasEditorContent";
 
 export const useEditedListing = (
   selectedAddress: AddressOption | null,
@@ -15,7 +15,6 @@ export const useEditedListing = (
 ) => {
   useEffect(() => {
     if (!initialData) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditorContent({
         cs: {},
         en: {},
@@ -40,40 +39,29 @@ export const useEditedListing = (
     });
   }, [initialData, setEditorContent]);
 
-  const hasContent = (data?: JSONContent) => {
-    if (!data?.content?.length) return false;
-
-    return data.content.some((node) => {
-      if (node.type === "paragraph" && !node.content?.length) {
-        return false;
-      }
-
-      return true;
-    });
-  };
-
   const buildEditPayload = async (values: CreateAdFormValues) => {
     const cleanedTranslations: CreateAdPayload["translations"] = {};
 
     for (const lang of ["cs", "en", "sk"] as const) {
       const base = values.translations?.[lang];
 
-      const description = hasContent(editorContent[lang].description)
+      const title = base?.title?.trim() ?? "";
+
+      const description = hasEditorContent(editorContent[lang].description)
         ? editorContent[lang].description
         : undefined;
 
-      const details = hasContent(editorContent[lang].details)
+      const details = hasEditorContent(editorContent[lang].details)
         ? editorContent[lang].details
         : undefined;
 
       const cleaned = {
-        title: base?.title,
+        title,
         description,
         details,
       };
 
-      const hasAnyValue =
-        cleaned.title || cleaned.description || cleaned.details;
+      const hasAnyValue = title || description || details;
 
       if (hasAnyValue) {
         cleanedTranslations[lang] = cleaned;

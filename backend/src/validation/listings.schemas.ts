@@ -1,15 +1,39 @@
 import { z } from "zod";
-import { editorContentSchema } from "./editor.schema.js";
+import { editorContentSchema, hasEditorContent } from "./editor.schema.js";
 import { MAX_INT } from "../constants.js";
 const idSchema = z.number().int().min(1).max(MAX_INT);
 
 const nonNegativeInt = z.number().int().min(0).max(MAX_INT);
 
-const translationSchema = z.object({
-  title: z.string().trim().default(""),
-  description: editorContentSchema.optional(),
-  details: editorContentSchema.optional(),
-});
+const translationSchema = z
+  .object({
+    title: z.string().trim().default(""),
+    description: editorContentSchema.optional(),
+    details: editorContentSchema.optional(),
+  })
+  .superRefine((translation, ctx) => {
+    const filled = {
+      title: translation.title.length > 0,
+      description: hasEditorContent(translation.description),
+      details: hasEditorContent(translation.details),
+    };
+
+    const fields = Object.entries(filled) as [keyof typeof filled, boolean][];
+
+    const anyFilled = fields.some(([, isFilled]) => isFilled);
+
+    if (!anyFilled) return;
+
+    for (const [field, isFilled] of fields) {
+      if (!isFilled) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: "Toto pole musí být vyplněné.",
+        });
+      }
+    }
+  });
 
 const translationsSchema = z.object({
   cs: translationSchema.optional(),
@@ -163,3 +187,4 @@ export const gallerySchema = z
       });
     }
   });
+export type ListingTranslations = z.infer<typeof translationsSchema>;

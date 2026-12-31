@@ -176,6 +176,8 @@ export default function ListingGalleryModal({
 
       if (img?.kind === "existing") {
         setRemovedImageIds((r) => (r.includes(img.id) ? r : [...r, img.id]));
+      } else if (img?.kind === "new") {
+        URL.revokeObjectURL(img.url);
       }
       const remaining = prev.filter((i) => getKey(i) !== key);
       return normalizeImageOrder(remaining).map((image, index) => ({
@@ -256,6 +258,8 @@ export default function ListingGalleryModal({
       open={open}
       onCancel={onClose}
       onOk={handleOk}
+      okText="Uložit"
+      cancelText="Zrušit"
       width={900}
       confirmLoading={saving}
     >

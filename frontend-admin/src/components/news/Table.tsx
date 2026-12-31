@@ -3,6 +3,7 @@ import type { ColumnsType } from "antd/es/table";
 import Actions from "../Actions";
 import type { NewsAdminItem } from "../../types/news";
 import { CheckOutlined, CloseOutlined } from "@ant-design/icons";
+import { hasEditorContent } from "../../utils/hasEditorContent";
 
 type Props = {
   data: NewsAdminItem[];
@@ -56,30 +57,42 @@ const NewsTable: React.FC<Props> = ({ data, onToggle, onEdit, onDelete }) => {
     },
     {
       title: "CZ titulek",
-      render: (_, r) =>
-        truncate(
-          r.aktuality_preklady.find((p) => p.jazyky_id === 2)?.titulek || "—",
-        ),
+      render: (_, r) => {
+        const title = r.aktuality_preklady.find(
+          (p) => p.jazyky_id === 2,
+        )?.titulek;
+
+        return truncate(title?.trim() ? title : "—");
+      },
     },
     {
       title: "EN titulek",
-      render: (_, r) =>
-        truncate(
-          r.aktuality_preklady.find((p) => p.jazyky_id === 1)?.titulek || "—",
-        ),
+      render: (_, r) => {
+        const title = r.aktuality_preklady.find(
+          (p) => p.jazyky_id === 1,
+        )?.titulek;
+
+        return truncate(title?.trim() ? title : "—");
+      },
     },
     {
       title: "SK titulek",
-      render: (_, r) =>
-        truncate(
-          r.aktuality_preklady.find((p) => p.jazyky_id === 3)?.titulek || "—",
-        ),
+      render: (_, r) => {
+        const title = r.aktuality_preklady.find(
+          (p) => p.jazyky_id === 3,
+        )?.titulek;
+
+        return truncate(title?.trim() ? title : "—");
+      },
     },
     {
       title: "CZ text",
       render: (_, r) => {
-        const text = r.aktuality_preklady.find((p) => p.jazyky_id === 2)?.text;
-        return text ? (
+        const content = r.aktuality_preklady.find(
+          (p) => p.jazyky_id === 2,
+        )?.text;
+
+        return hasEditorContent(content) ? (
           <CheckOutlined style={{ color: "green" }} />
         ) : (
           <CloseOutlined style={{ color: "red" }} />
@@ -89,8 +102,11 @@ const NewsTable: React.FC<Props> = ({ data, onToggle, onEdit, onDelete }) => {
     {
       title: "EN text",
       render: (_, r) => {
-        const text = r.aktuality_preklady.find((p) => p.jazyky_id === 1)?.text;
-        return text ? (
+        const content = r.aktuality_preklady.find(
+          (p) => p.jazyky_id === 1,
+        )?.text;
+
+        return hasEditorContent(content) ? (
           <CheckOutlined style={{ color: "green" }} />
         ) : (
           <CloseOutlined style={{ color: "red" }} />
@@ -100,8 +116,11 @@ const NewsTable: React.FC<Props> = ({ data, onToggle, onEdit, onDelete }) => {
     {
       title: "SK text",
       render: (_, r) => {
-        const text = r.aktuality_preklady.find((p) => p.jazyky_id === 3)?.text;
-        return text ? (
+        const content = r.aktuality_preklady.find(
+          (p) => p.jazyky_id === 3,
+        )?.text;
+
+        return hasEditorContent(content) ? (
           <CheckOutlined style={{ color: "green" }} />
         ) : (
           <CloseOutlined style={{ color: "red" }} />

@@ -4,9 +4,15 @@ type Props = {
   open: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  isListing?: boolean;
 };
 
-const DeleteConfirmModal: React.FC<Props> = ({ open, onConfirm, onCancel }) => {
+const DeleteConfirmModal: React.FC<Props> = ({
+  open,
+  onConfirm,
+  onCancel,
+  isListing,
+}) => {
   return (
     <Modal
       open={open}
@@ -17,7 +23,9 @@ const DeleteConfirmModal: React.FC<Props> = ({ open, onConfirm, onCancel }) => {
       okButtonProps={{ danger: true }}
       centered
     >
-      Opravdu chceš smazat tuto zajímavost?
+      {isListing
+        ? "Opravdu chceš smazat tento inzerát?"
+        : "Opravdu chceš smazat tuto zajímavost?"}
     </Modal>
   );
 };

@@ -65,6 +65,7 @@ type RichTextEditorProps = {
   version: "normal" | "full";
   content?: JSONContent;
   onChange?: (content: JSONContent) => void;
+  hasError?: boolean;
 };
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -141,6 +142,7 @@ export default function RichTextEditor({
   version,
   content,
   onChange,
+  hasError = false,
 }: RichTextEditorProps) {
   const isFull = version === "full";
 
@@ -337,7 +339,7 @@ export default function RichTextEditor({
   }
 
   return (
-    <div className="editor-container">
+    <div className={`editor-container ${hasError ? "has-error" : ""}`}>
       <div className="editor_toolbar">
         <button
           type="button"

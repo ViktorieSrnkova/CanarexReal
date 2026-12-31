@@ -51,3 +51,21 @@ export const editorContentSchema = z
   .transform((document): Prisma.InputJsonObject => {
     return JSON.parse(JSON.stringify(document));
   });
+
+export const hasEditorContent = (node: unknown): boolean => {
+  if (!node || typeof node !== "object") {
+    return false;
+  }
+
+  const value = node as EditorNode;
+
+  if (value.type === "text") {
+    return Boolean(value.text?.trim());
+  }
+
+  if (value.type === "image" || value.type === "horizontalRule") {
+    return true;
+  }
+
+  return value.content?.some(hasEditorContent) ?? false;
+};

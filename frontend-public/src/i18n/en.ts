@@ -70,6 +70,7 @@ export const en = {
     privacy: "Personal data policy",
     copyright: "2026 ©CanarexReal",
     faq: "FAQ",
+    cookieSettings: "Cookie settings",
   },
   form: {
     name: "Name",
@@ -166,6 +167,7 @@ export const en = {
       "There are currently no properties actively listed for sale matching your filters or search. However, you can still see sold and reserved properties in the property listings.",
     hideSold: "Hide sold properties",
     default: " Recommended",
+    unconfirmed: "The filter changes have not been applied yet.",
   },
   homepage: {
     hero: {

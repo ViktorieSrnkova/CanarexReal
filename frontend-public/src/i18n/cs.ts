@@ -71,6 +71,7 @@ export const cs = {
     privacy: "Zpracování osobních údajů",
     copyright: "2026 ©CanarexReal",
     faq: "Často kladené otázky",
+    cookieSettings: "Nastavení cookies",
   },
   form: {
     name: "Jméno",
@@ -165,6 +166,7 @@ export const cs = {
       "Pro zadané filtry nebo vyhledávání momentálně nejsou k dispozici žádné nemovitosti aktivně nabízené k prodeji. V seznamu nemovitostí však můžete stále zobrazit i prodané a rezervované nabídky.",
     hideSold: "Skrýt prodané nemovitosti",
     default: " Doporučené",
+    unconfirmed: "Změny filtrů dosud nebyly použity.",
   },
   homepage: {
     hero: {
@@ -713,7 +715,7 @@ export const cs = {
     title: "Nedostupné v tomto jazyce",
     subtext: "Tento inzerát bohužel není k dispozici ve vybraném jazyce. ",
     description:
-      "Níže si můžete si prohlédnout několik podobných nemovitostí níže nebo přejít na seznam nemovitostí.",
+      "Níže si můžete prohlédnout několik podobných nemovitostí nebo přejít na seznam nemovitostí.",
     button: "Zpět na seznam nemovitostí",
   },
   err404News: {

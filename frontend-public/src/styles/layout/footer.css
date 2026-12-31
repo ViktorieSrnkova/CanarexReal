@@ -26,6 +26,30 @@
   margin: 0;
 }
 
+.footer .cookie-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.footer .cookie-settings:hover {
+  color: var(--primary);
+}
+
+.footer .cookie-settings:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
 @media screen and (max-width: 780px) {
   .footer .wrap {
     padding-left: 1.25rem;
@@ -46,5 +70,8 @@
     justify-content: center;
     margin: auto;
     text-align: center;
+  }
+  .footer .cookie-settings {
+    min-height: 44px;
   }
 }

@@ -100,7 +100,8 @@ export function useListingFilters() {
   };
 
   const formFilters = draftFilters ?? appliedFormFilters;
-
+  const hasUnappliedChanges =
+    JSON.stringify(formFilters) !== JSON.stringify(appliedFormFilters);
   const setFormFilters = (action: SetStateAction<ListingFilterValues>) => {
     setDraftFilters((previous) => {
       const current = previous ?? appliedFormFilters;
@@ -155,6 +156,12 @@ export function useListingFilters() {
 
     setDraftFilters(null);
     setFiltersOpen(false);
+    if (window.matchMedia("(min-width: 780px)").matches) {
+      document.getElementById("listing-results")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
   };
 
   const handleClear = () => {
@@ -211,5 +218,6 @@ export function useListingFilters() {
     sizeRange,
     searchParams,
     setURL,
+    hasUnappliedChanges,
   };
 }

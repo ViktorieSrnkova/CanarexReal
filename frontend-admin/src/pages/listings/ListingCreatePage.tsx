@@ -44,6 +44,10 @@ import RichTextEditor from "../../components/editor/RichTextEditor";
 import { uploadMedia } from "../../services/mediaService";
 import { normalizeImageOrder } from "../../utils/normalizeImageOrder";
 import { MEDIA_ACCEPT } from "../../utils/validateMedia";
+import {
+  validateListingTranslations,
+  type TranslationErrors,
+} from "../../utils/validateListingTranslations";
 
 type Props = {
   initialData?: CreateAdFormValues;
@@ -68,6 +72,9 @@ const ListingCreatePage: React.FC<Props> = ({
     null,
   );
   const [loading, setLoading] = useState(false);
+  const [translationErrors, setTranslationErrors] = useState<TranslationErrors>(
+    {},
+  );
   const [form] = Form.useForm<CreateAdFormValues>();
   const {
     images,
@@ -78,7 +85,7 @@ const ListingCreatePage: React.FC<Props> = ({
     handlePickImages,
   } = useMedia(form);
   const { options, searchAddress } = useAddressSearch();
-
+  const processedUids = useRef(new Set<string>());
   const { buildPayload } = useListingSubmit(selectedAddress, editorContent);
   const { buildEditPayload } = useEditedListing(
     selectedAddress,
@@ -88,6 +95,27 @@ const ListingCreatePage: React.FC<Props> = ({
   );
 
   const onFinish = async (values: CreateAdFormValues) => {
+    const errors = validateListingTranslations(values, editorContent);
+
+    if (Object.keys(errors).length > 0) {
+      setTranslationErrors(errors);
+
+      const firstErrorLanguage = (["cs", "en", "sk"] as const).find((lang) =>
+        Object.keys(errors).some((key) =>
+          key.startsWith(`translations.${lang}.`),
+        ),
+      );
+
+      if (firstErrorLanguage) {
+        setActiveTab(firstErrorLanguage);
+      }
+
+      message.error("Zkontrolujte vyplnění překladů.");
+      return;
+    }
+
+    setTranslationErrors({});
+
     if (!selectedAddress) {
       message.error("Vyber platnou adresu z nabídky.");
       return;
@@ -151,8 +179,51 @@ const ListingCreatePage: React.FC<Props> = ({
         setFileList([]);
         setEditorContent(emptyEditorContentListing);
       }
-    } catch {
-      message.error("Chyba při vytváření inzerátu");
+    } catch (error) {
+      console.error("Listing submission failed:", error);
+
+      const apiError = (
+        error as {
+          response?: {
+            data?: {
+              message?: string;
+              error?: string;
+              code?: string;
+              errors?: {
+                field: string;
+                message: string;
+              }[];
+            };
+          };
+        }
+      ).response?.data;
+
+      if (apiError?.code === "VALIDATION_ERROR" && apiError.errors) {
+        const errors = Object.fromEntries(
+          apiError.errors.map(({ field, message }) => [field, message]),
+        );
+
+        setTranslationErrors(errors);
+
+        const firstErrorLanguage = (["cs", "en", "sk"] as const).find((lang) =>
+          Object.keys(errors).some((key) =>
+            key.startsWith(`translations.${lang}.`),
+          ),
+        );
+
+        if (firstErrorLanguage) {
+          setActiveTab(firstErrorLanguage);
+        }
+
+        message.error("Zkontrolujte vyplnění formuláře.");
+        return;
+      }
+
+      const fallbackMessage = isEditMode
+        ? "Chyba při úpravě inzerátu"
+        : "Chyba při vytváření inzerátu";
+
+      message.error(apiError?.message ?? apiError?.error ?? fallbackMessage);
     } finally {
       setLoading(false);
       setUploading(false);
@@ -464,17 +535,18 @@ const ListingCreatePage: React.FC<Props> = ({
                 fileList={fileList}
                 showUploadList={false}
                 onChange={(info) => {
-                  const newList = info.fileList;
-
-                  setFileList(newList);
-
-                  const files = newList
+                  const newFiles = info.fileList
+                    .filter((f) => !processedUids.current.has(f.uid))
                     .map((f) => f.originFileObj)
                     .filter((f): f is RcFile => !!f);
 
-                  handleUpload(files);
+                  newFiles.forEach((f) => processedUids.current.add(f.uid));
 
-                  setUploading(false);
+                  if (newFiles.length > 0) {
+                    handleUpload(newFiles);
+                  }
+
+                  setFileList([]);
                 }}
               >
                 <Button
@@ -536,6 +608,7 @@ const ListingCreatePage: React.FC<Props> = ({
                         image={img}
                         isMain={index === 0}
                         onDelete={() => {
+                          URL.revokeObjectURL(img.url);
                           setImages((prev) =>
                             prev.filter((i) => i.uid !== img.uid),
                           );
@@ -586,6 +659,12 @@ const ListingCreatePage: React.FC<Props> = ({
                 <Form.Item
                   name={["translations", lang, "title"]}
                   label="Název inzerátu"
+                  validateStatus={
+                    translationErrors[`translations.${lang}.title`]
+                      ? "error"
+                      : undefined
+                  }
+                  help={translationErrors[`translations.${lang}.title`]}
                 >
                   <Input style={{ fontSize: "16px" }} />
                 </Form.Item>
@@ -593,10 +672,19 @@ const ListingCreatePage: React.FC<Props> = ({
                   name={["translations", lang, "description"]}
                   label="Popis"
                   getValueFromEvent={() => undefined}
+                  validateStatus={
+                    translationErrors[`translations.${lang}.description`]
+                      ? "error"
+                      : undefined
+                  }
+                  help={translationErrors[`translations.${lang}.description`]}
                 >
                   <RichTextEditor
                     version="normal"
                     content={editorContent[lang].description}
+                    hasError={Boolean(
+                      translationErrors[`translations.${lang}.description`],
+                    )}
                     onChange={(content) => {
                       setEditorContent((prev) => ({
                         ...prev,
@@ -612,10 +700,19 @@ const ListingCreatePage: React.FC<Props> = ({
                   name={["translations", lang, "details"]}
                   label="Hlavní charakteristiky nemovitosti - pouze odrážky seznamu!"
                   getValueFromEvent={() => undefined}
+                  validateStatus={
+                    translationErrors[`translations.${lang}.details`]
+                      ? "error"
+                      : undefined
+                  }
+                  help={translationErrors[`translations.${lang}.details`]}
                 >
                   <RichTextEditor
                     version="normal"
                     content={editorContent[lang].details}
+                    hasError={Boolean(
+                      translationErrors[`translations.${lang}.details`],
+                    )}
                     onChange={(content) => {
                       setEditorContent((prev) => ({
                         ...prev,

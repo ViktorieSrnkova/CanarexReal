@@ -79,7 +79,11 @@ export default function SearchMap({
       key={selectedId}
       center={center}
       zoom={zoom}
-      style={{ height: "100%", width: "100%" }}
+      style={{
+        height: "100%",
+        width: "100%",
+        border: "2px solid var(--primary)",
+      }}
       gestureHandling={isMobile}
       gestureHandlingOptions={{
         duration: 3000,

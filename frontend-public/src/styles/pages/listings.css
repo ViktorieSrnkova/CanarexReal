@@ -189,6 +189,10 @@
   justify-content: center;
   align-items: center;
 }
+#listing-results {
+  scroll-margin-top: 100px;
+}
+
 @media screen and (min-width: 1113px) {
   .listings-wrapper > .buttons-pc {
     flex: 0 0 18rem;

@@ -98,7 +98,13 @@
 .mobile-count {
   display: none;
 }
+.filter-warning {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
 
+  text-align: center;
+}
 @media (max-width: 780px) {
   .mobile-count {
     display: inline-flex;

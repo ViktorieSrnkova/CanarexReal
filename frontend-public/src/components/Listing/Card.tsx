@@ -58,7 +58,7 @@ function Card(props: Props) {
 
   return (
     <div className={`card ${props.status_id === 2 ? "status-2-active" : ""}`}>
-      <Link to={listingPath} className="card-image" onClick={handleNavigate}>
+      <div className="card-image">
         {imageUrl && imageProps && (
           <ShimmerLoader
             key={imageProps.src}
@@ -85,9 +85,16 @@ function Card(props: Props) {
           <p className="eyebrow">{props.status}</p>
         </div>
         <div className={`card-index number`}>ID: {props.index}</div>
-      </Link>
+      </div>
+      <Link
+        to={listingPath}
+        className="card-full-link"
+        onClick={handleNavigate}
+        aria-label={`${props.titulek} – ${props.lokace}`}
+      />
       {!props.inForms && (
         <div
+          className="card-favorite"
           style={{
             position: "absolute",
             top: 0,
@@ -102,7 +109,7 @@ function Card(props: Props) {
             style={{
               position: "absolute",
               inset: 0,
-              background: "rgba(255, 255, 255, 0.4)",
+              background: "rgba(255, 255, 255, 0.8)",
               clipPath: "polygon(100% 0, 0 0, 100% 100%)",
               pointerEvents: "none",
             }}

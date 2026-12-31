@@ -284,11 +284,7 @@ export default function ContactForm(props: Props): React.ReactElement {
       }
     }
   };
-  const showPrefill =
-    rich &&
-    !methods.watch("name") &&
-    !methods.watch("surname") &&
-    !methods.watch("email");
+  const showPrefill = rich;
   return (
     <FormProvider {...methods}>
       <form

@@ -4,6 +4,7 @@ import App from "./App";
 import "./styles/global.css";
 import { LangProvider } from "./i18n/LangProvider";
 import { AuthProvider } from "./Auth/AuthProvider";
+import CookieConsentManager from "./components/CookieConsentManager";
 
 /* document.head
   .querySelectorAll('[data-rh="true"]')
@@ -11,6 +12,7 @@ import { AuthProvider } from "./Auth/AuthProvider";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <LangProvider>
+    <CookieConsentManager />
     <AuthProvider>
       <App />
     </AuthProvider>

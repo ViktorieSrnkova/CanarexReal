@@ -356,6 +356,7 @@ const ListingsPage: React.FC = () => {
         onReload={() => setReloadKey((prev) => prev + 1)}
       />
       <DeleteConfirmModal
+        isListing
         open={deleteOpen}
         onConfirm={handleConfirmDelete}
         onCancel={() => {

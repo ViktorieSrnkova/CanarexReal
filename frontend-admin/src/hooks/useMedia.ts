@@ -15,47 +15,65 @@ export function useMedia(form: FormInstance<CreateAdFormValues>) {
     setUploading(true);
   };
 
-  const handleUpload = (fileList: RcFile[]) => {
-    if (fileList.length > 50) {
-      message.error("Můžete vybrat maximálně 50 souborů.");
+  const handleUpload = (fileList: RcFile[]): RcFile[] => {
+    const validFiles = fileList.filter((file) => {
+      const error = validateMedia(file);
 
-      setUploading(false);
-      return;
+      if (error) {
+        message.error(error, 8);
+        return false;
+      }
+
+      return true;
+    });
+
+    const remaining = Math.max(0, 50 - images.length);
+
+    const acceptedFiles = validFiles.slice(0, remaining);
+    const rejectedCount = validFiles.length - acceptedFiles.length;
+
+    if (rejectedCount > 0) {
+      message.error(
+        `Galerie může obsahovat maximálně 50 souborů. Přidáno ${acceptedFiles.length} z ${validFiles.length} nových souborů.`,
+      );
     }
 
-    const errors = fileList
-      .map((file) => validateMedia(file))
-      .filter((error): error is string => error !== null);
-
-    if (errors.length > 0) {
-      message.error(errors.join("\n"), 8);
-
+    if (acceptedFiles.length === 0) {
       setUploading(false);
-      return;
+      return [];
     }
 
     setUploading(true);
 
-    requestAnimationFrame(() => {
-      const mapped = fileList.map((file) => ({
-        uid: file.uid,
-        file,
-        url: URL.createObjectURL(file),
-        mimeType: file.type,
-      }));
+    const mapped = acceptedFiles.map((file) => ({
+      uid: file.uid,
+      file,
+      url: URL.createObjectURL(file),
+      mimeType: file.type,
+    }));
 
-      setImages(normalizeImageOrder(mapped));
-      setUploading(false);
-    });
+    setImages((prev) => normalizeImageOrder([...prev, ...mapped]));
+
+    setUploading(false);
+
+    return acceptedFiles;
   };
+
+  const imagesRef = React.useRef(images);
+
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
 
   useEffect(() => {
     form.setFieldValue("gallery", images);
+  }, [images, form]);
 
+  useEffect(() => {
     return () => {
-      images.forEach((img) => URL.revokeObjectURL(img.url));
+      imagesRef.current.forEach((img) => URL.revokeObjectURL(img.url));
     };
-  }, [images]);
+  }, []);
 
   return {
     images,

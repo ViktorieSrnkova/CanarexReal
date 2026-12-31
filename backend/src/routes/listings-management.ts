@@ -29,6 +29,7 @@ import { trimOrNull, requireTrimmedString } from "../utils/stringHelpers.js";
 import { CZECH_LANG_ID, LANG_CODE_TO_ID } from "../config/languages.js";
 import { MAX_ADMIN_LIMIT } from "../constants/pagination.js";
 import { SPAIN_ID } from "../constants.js";
+import { hasEditorContent } from "../validation/editor.schema.js";
 
 const MEDIA_ERRORS = [
   "INVALID_GALLERY_STATE",
@@ -181,12 +182,22 @@ router.post("/", validateBody(createListingSchema), async (req, res) => {
 
         for (const [lang, langId] of Object.entries(LANG_CODE_TO_ID)) {
           const t = values.translations?.[lang];
+
           if (!t) continue;
+
+          const title = t.title?.trim() ?? "";
+          const hasDescription = hasEditorContent(t.description);
+          const hasDetails = hasEditorContent(t.details);
+
+          if (!title && !hasDescription && !hasDetails) {
+            continue;
+          }
+
           await tx.inzeraty_preklady.create({
             data: {
-              titulek: t.title.trim(),
-              popis: t.description,
-              detaily: t.details,
+              titulek: title,
+              popis: t.description ?? Prisma.JsonNull,
+              detaily: t.details ?? Prisma.JsonNull,
               jazyky_id: langId,
               inzeraty_id: ad.id,
             },
