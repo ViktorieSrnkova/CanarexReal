@@ -6,3 +6,5 @@ rebuild.txt
 dump.sql
 *.dump
 *.backup
+
+backend/src/hash.ts
