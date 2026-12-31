@@ -374,7 +374,7 @@ učení technického v Praze.
 | Specializace                           | Webové inženýrství                                                                                          |
 | Verze popsaná v tomto README           | `v1.0.3`                                                                                                    |
 | Referenční verze pro funkční testování | [`v1.0.0`](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0)                                      |
-| Commit referenční verze                | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
+| Poslední commit referenční verze                | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
 
 Výsledky funkčního testování uvedené v diplomové práci se vztahují
 k verzi `v1.0.0`. Změny uvedené v úvodu tohoto souboru vznikly až po
