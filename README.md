@@ -15,18 +15,24 @@ Veřejná aplikace a administrace využívají společné REST API.
 - Pokud se upravené filtry liší od použitých, nad tlačítky se zobrazí výzva k potvrzení změn. Kliknutím na tlačítko Filtry se stránka posune nahoru.
 - Detail inzerátu lze otevřít kliknutím na celou kartu. Odkaz na lokalitu a tlačítko pro správu oblíbených inzerátů si zachovaly vlastní funkce.
 - Textová část karet má větší minimální výšku, aby karty s krátkými nadpisy nebyly nižší než ostatní.
-- Pozadí ikony srdce je méně průhledné, kvůli přehlédnutelnosti.
-- Interaktivní mapa má viditelné ohraničení, aby bylo jasné, kde začíná pozadí a končí mapa.
+- Pozadí ikony srdce je méně průhledné, aby byla ikona lépe viditelná na fotografiích.
+- Ohraničení interaktivní mapy ji vizuálně odděluje od okolního obsahu.
 - Tlačítko pro doplnění údajů z účtu se přesunulo nad pole Jméno. Zůstává dostupné i po vyplnění jména, příjmení nebo e-mailové adresy.
 
 ### Administrační aplikace
 
 - Po odmítnutí nepodporovaného typu souboru nebo překročení limitu 50 souborů lze v galerii zopakovat výběr bez ztráty rozpracovaného inzerátu.
-- Při chybně zadaném překladu inzerátu se otevře příslušná jazyková záložka. Chybová hlášení nyní neukazují pro tvorbu i editaci stejnou hlášku o tvorbě.
+- Při chybě ve vyplnění překladu inzerátu se automaticky otevře příslušná jazyková záložka. Chybová hlášení nyní rozlišují vytvoření a úpravu inzerátu.
 - Indikátory jazykových verzí článků nyní správně zobrazují dostupnost překladů.
-- U jazykových záložek článku byla odstraněna hvězdička povinného pole. Při vytváření článku se zobrazí upozornění, pokud chybí titulek ve všech jazycích.
+- Jazykové záložky článku už nejsou označeny jako povinné. Při vytváření článku se zobrazí upozornění, pokud není titulek vyplněn ani v jednom jazyce.
 - Potvrzovací okno při mazání inzerátu správně označuje odstraňovanou položku jako inzerát.
 - Tlačítka v okně pro úpravu galerie mají české popisky „Zrušit“ a „Uložit“.
+
+### Konfigurace a závislosti
+
+- Příjemce upozornění na nové dotazy lze nastavit v proměnné prostředí `ADMIN_EMAILS`.
+- Kontaktní adresu pro požadavky na službu Nominatim lze nastavit v proměnné `NOMINATIM_EMAIL`.
+- V obou klientských aplikacích byly aktualizovány závislosti na základě výsledků kontroly `npm audit`.
 
 ## Změny ve verzi v1.0.2 oproti verzi v1.0.1
 
@@ -144,14 +150,28 @@ je aplikace sestavována a provozována.
 Konfiguraci lze zajistit prostřednictvím souborů `.env`
 v kořenových adresářích jednotlivých částí projektu.
 
+Při produkčním nasazení lze konfiguraci klientských aplikací
+uložit do souborů `.env.production` v jejich kořenových
+adresářích. Proměnné prostředí musí být dostupné již před
+spuštěním příkazu `npm run build`, protože jejich hodnoty
+jsou součástí výsledného sestavení aplikace. Po změně hodnot je nutné
+příslušnou aplikaci znovu sestavit a nasadit.
+
+Pro obě klientské aplikace nastavte `VITE_API_URL` na základní adresu API
+bez koncového lomítka a bez cesty `/api`, například `https://api.example.com`.
+Cestu `/api` nebo `/api/admin` doplní klientská aplikace. Pokud proměnná
+chybí, mohou požadavky směřovat na chybnou cestu obsahující `undefined/api`.
+
 ```text
 CanarexReal/
 ├── backend/
 │   └── .env
 ├── frontend-admin/
-│   └── .env
+│   ├── .env
+│   └── .env.production
 └── frontend-public/
-    └── .env
+    ├── .env
+    └── .env.production
 ```
 
 Z bezpečnostních důvodů nejsou součástí distribuovaných
@@ -182,7 +202,7 @@ Soubor `backend/.env` obsahuje konfiguraci serverové části.
 | `R2_BUCKET_NAME`       | Název úložiště mediálních souborů                                                                         |
 | `R2_PUBLIC_URL`        | Veřejná URL adresa mediálních souborů                                                                     |
 | `S3_API_ENDPOINT`      | Adresa rozhraní objektového úložiště kompatibilního s Amazon S3                                           |
-| `ADMIN_EMAILS=`        | Seznam emailových adres administrátorů, kam mají přicházet upozornění na zprávy z veřejného webu          |
+| `ADMIN_EMAILS`         | E-mailové adresy příjemců upozornění na nové dotazy oddělené čárkami                                      |
 | `NOMINATIM_EMAIL`      | Kontaktní e-mailová adresa používaná při identifikaci aplikace vůči službě Nominatim                      |
 
 Pro vlastní instanci nastavte `PUBLIC_API_URL` na adresu vlastního API.
@@ -190,8 +210,7 @@ Pokud hodnota chybí nebo je prázdná, používá se pro média bez klíče
 v R2 výchozí adresa `https://api.canarexreal.com`.
 
 Adresy `FRONTEND_URL` a `VITE_ADMIN_URL` zadejte bez koncového lomítka.
-Přes předponu `VITE_` čte hodnotu `VITE_ADMIN_URL` přímo backend při
-sestavování e-mailových zpráv.
+Proměnnou `VITE_ADMIN_URL` používá backend při sestavování e-mailových zpráv.
 
 > **Před prvním odesláním e-mailu z vlastní instance** nastavte
 > v souboru `backend/.env` proměnnou `ADMIN_EMAILS` a zkontrolujte
@@ -217,6 +236,8 @@ JWT_REFRESH_SECRET=
 
 EMAIL_USER=
 EMAIL_PASS=
+ADMIN_EMAILS=
+NOMINATIM_EMAIL=
 
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
@@ -224,8 +245,6 @@ R2_SECRET_ACCESS_KEY=
 R2_BUCKET_NAME=
 R2_PUBLIC_URL=
 S3_API_ENDPOINT=
-ADMIN_EMAILS=
-NOMINATIM_EMAIL=
 ```
 
 ### Administrační aplikace
@@ -240,7 +259,7 @@ administrační aplikace.
 #### Vzor konfigurace
 
 ```dotenv
-VITE_API_URL=
+VITE_API_URL=https://api.example.com
 ```
 
 ### Veřejná aplikace
@@ -256,8 +275,8 @@ veřejné aplikace.
 #### Vzor konfigurace
 
 ```dotenv
-VITE_API_URL=
-VITE_FRONTEND_URL=
+VITE_API_URL=https://api.example.com
+VITE_FRONTEND_URL=https://www.example.com
 ```
 
 Proměnné prostředí klientských aplikací s předponou `VITE_`
@@ -310,8 +329,9 @@ npm ci
 npm run build
 ```
 
-Po sestavení ověřte, že `FRONTEND_INDEX_PATH` v konfiguraci backendu
-ukazuje na výsledný soubor `index.html` veřejné aplikace.
+Ověřte, že `FRONTEND_INDEX_PATH` v konfiguraci backendu ukazuje na soubor
+`index.html` nasazené veřejné aplikace. Pokud obsah adresáře `dist/` kopírujete
+do samostatného adresáře webového serveru, použijte cestu k nasazené kopii.
 
 ### Administrační aplikace
 
@@ -353,6 +373,11 @@ provoz backendu, zpřístupnění obou klientských aplikací a API přes HTTPS,
 nastavení domén a pravidel CORS a pravidelné zálohování databáze.
 Konfigurace webového serveru a zálohování závisí na použité infrastruktuře.
 
+V produkčním prostředí CanarexReal se obsah adresářů `dist/` po sestavení
+kopíruje do samostatných adresářů obsluhovaných serverem Nginx. Při nasazení
+ověřte v síťovém panelu prohlížeče, že se nabídka nemovitostí i přehled
+v administraci načítají ze správné adresy API.
+
 ## Přístup a data
 
 Přístup do administrace mají pouze oprávnění pracovníci realitní
@@ -379,7 +404,10 @@ učení technického v Praze.
 | Specializace                           | Webové inženýrství                                                                                          |
 | Verze popsaná v tomto README           | `v1.0.3`                                                                                                    |
 | Referenční verze pro funkční testování | [`v1.0.0`](https://github.com/ViktorieSrnkova/CanarexReal/tree/v1.0.0)                                      |
-| Poslední commit referenční verze       | [`cc65c24`](https://github.com/ViktorieSrnkova/CanarexReal/commit/cc65c24c70de6279150313982700714cc3cbe23e) |
+| Poslední commit referenční verze       | [`22c685f`](https://github.com/ViktorieSrnkova/CanarexReal/commit/22c685f48dab3f50a59f5d1193d186be20701e23) |
+
+Uvedený hash odpovídá referenční verzi po odstranění citlivých údajů
+z historie repozitáře.
 
 Výsledky funkčního testování uvedené v diplomové práci se vztahují
 k verzi `v1.0.0`. Změny uvedené v úvodu tohoto souboru vznikly až po

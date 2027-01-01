@@ -8,3 +8,6 @@ dump.sql
 *.backup
 
 backend/src/hash.ts
+
+# Production database backups and configuration
+/database/
